@@ -24,6 +24,7 @@ export default function Analyzer({ patterns }: { genres?: string[]; patterns: { 
   const [busy, setBusy] = useState<"" | "analyze" | "fix">("");
   const [msg, setMsg] = useState(0);
   const [err, setErr] = useState("");
+  const [checked, setChecked] = useState("");  // the exact text behind the current result
   const [scriptId, setScriptId] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState("");
   const [similar, setSimilar] = useState<Similar[]>([]);
@@ -62,12 +63,16 @@ export default function Analyzer({ patterns }: { genres?: string[]; patterns: { 
 
   const run = async (s = script, source: Source = scriptId ? "edit" : "new", keepPrev = false) => {
     setBusy("analyze"); setFix(null);
-    const j = await post<Analysis>("/api/analyze", { script: s, genre });
-    if (j) { setPrev(keepPrev ? res : null); setRes(j); scrollToResults(); save(s, j, source); }
+    // After an edit, only the changed moments are re-checked; everything else keeps its score.
+    const base = res ? (res.tidied ?? checked) : "";
+    const j = base && base !== s
+      ? await post<Analysis>("/api/rescore", { oldScript: base, newScript: s, genre })
+      : await post<Analysis>("/api/analyze", { script: s, genre });
+    if (j) { setPrev(keepPrev || base ? res : null); setRes(j); setChecked(s); scrollToResults(); save(s, j, source); }
     setBusy("");
   };
-  const doFix = async () => { setBusy("fix"); const j = await post<Fix>("/api/fix", { script, genre }); if (j) { setFix(j); setRes(j.before); } setBusy(""); };
-  const fresh = () => { setRes(null); setFix(null); setPrev(null); setScriptId(null); setSimilar([]); setSavedNote(""); };
+  const doFix = async () => { setBusy("fix"); const j = await post<Fix>("/api/fix", { script, genre }); if (j) { setFix(j); setRes(j.before); setChecked(script); } setBusy(""); };
+  const fresh = () => { setChecked(""); setRes(null); setFix(null); setPrev(null); setScriptId(null); setSimilar([]); setSavedNote(""); };
   const load = (s: string) => {
     fresh(); setScript(s);
     gsap.fromTo(".script-box", { scale: 0.98, boxShadow: "0 0 0 0 var(--lime)" }, { scale: 1, boxShadow: "6px 6px 0 0 var(--lime)", duration: 0.4, ease: "back.out(3)" });
@@ -154,7 +159,7 @@ export default function Analyzer({ patterns }: { genres?: string[]; patterns: { 
               <pre className="whitespace-pre-wrap text-xs bg-lime/10 border-2 border-lime/50 rounded-xl p-3">{c.newText}</pre>
             </div>
           ))}
-          <button className="btn btn-primary" onClick={() => { setPrev(fix.before); setScript(fix.newScript); setRes(fix.after); setFix(null); save(fix.newScript, fix.after, "auto-fix"); }}>Use rewritten script</button>
+          <button className="btn btn-primary" onClick={() => { setPrev(fix.before); setScript(fix.newScript); setRes(fix.after); setChecked(fix.newScript); setFix(null); save(fix.newScript, fix.after, "auto-fix"); }}>Use rewritten script</button>
         </div>
       )}
     </div>

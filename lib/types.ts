@@ -28,7 +28,7 @@ export type WindowScore = {
   aiOverall: number; rulesScore: number;
   rules: { id: string; name: string; effect: number; evidence: string; tip: string }[];
 };
-export type ScoredWindow = Win & { score: WindowScore };
+export type ScoredWindow = Win & { score: WindowScore; /** true when only this moment was re-scored after an edit */ rescored?: boolean };
 export type RefLink = { videoId: string; title: string; atSec: number; url: string; note: string };
 export type DropOff = {
   start: number; end: number; windowIds: number[]; minOverall: number; reason: string;

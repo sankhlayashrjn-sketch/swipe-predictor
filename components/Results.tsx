@@ -97,11 +97,12 @@ function Heatmap({ r, onPick, picked }: { r: Analysis; onPick: (w: ScoredWindow)
             const isDrop = drop.has(w.id);
             return (
               <button key={w.id} type="button" onMouseEnter={() => setHover(w)} onFocus={() => setHover(w)} onClick={() => onPick(w)}
-                aria-label={`${w.start} to ${w.end} seconds, watch score ${w.score.overall}${isDrop ? ", viewers swipe here" : ""}`}
+                aria-label={`${w.start} to ${w.end} seconds, watch score ${w.score.overall}${isDrop ? ", viewers swipe here" : ""}${w.rescored ? ", re-checked after your edit" : ""}`}
                 className={`group relative h-full cursor-pointer rounded-md border-2 bg-white/[0.06] transition-transform hover:-translate-y-1 ${picked === w.id ? "border-ink -translate-y-1" : isDrop ? "border-pink/70" : "border-white/10"}`}
                 style={{ flex: w.end - w.start }}>
                 <span className="hm-cell absolute inset-x-0 bottom-0 rounded-[4px] group-hover:brightness-125" style={{ height: `${Math.max(14, w.score.overall)}%`, background: heat(w.score.overall) }} />
                 <span className="absolute inset-x-0 bottom-1 text-center font-mono text-[10px] font-bold text-[#0a0a0d] mix-blend-normal">{w.score.overall}</span>
+                {w.rescored && <span title="Re-checked after your edit" className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[11px] font-bold text-lime">↻</span>}
                 {isDrop && r.dropoffs.some((d) => d.windowIds[0] === w.id) && (
                   <span className="hm-flag absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap sticker bg-pink !text-[10px] !px-2 !py-0.5 rotate-[-4deg]">swipe</span>
                 )}
@@ -111,11 +112,17 @@ function Heatmap({ r, onPick, picked }: { r: Analysis; onPick: (w: ScoredWindow)
         </div>
         <div className="hm-playhead pointer-events-none absolute top-0 bottom-0 w-[3px] bg-white shadow-[0_0_14px_white]" style={{ left: 0, opacity: 0 }} />
       </div>
-      <div className="flex justify-between text-[11px] text-white/40 mt-2 font-mono"><span>0:00</span><span>red = viewers swipe · green = viewers stay</span><span>{fmt(r.duration)}</span></div>
+      {r.windows.some((w) => w.rescored) && (
+        <div className="mt-6 inline-flex items-center gap-2 rounded-full border-2 border-lime/60 bg-lime/10 px-3 py-1 text-xs font-bold text-lime">
+          ↻ Re-checked {r.windows.filter((w) => w.rescored).length} edited moment{r.windows.filter((w) => w.rescored).length > 1 ? "s" : ""} · the rest kept their scores
+        </div>
+      )}
+      <div className={`flex justify-between text-[11px] text-white/40 font-mono ${r.windows.some((w) => w.rescored) ? "mt-3" : "mt-2"}`}><span>0:00</span><span>red = viewers swipe · green = viewers stay</span><span>{fmt(r.duration)}</span></div>
       <div className="mt-4 min-h-16 rounded-xl bg-black/40 border-2 border-white/10 p-3 text-sm">
         {show ? (
           <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
             <span className="font-mono text-white/60">{show.start}–{show.end}s</span>
+            {show.rescored && <span className="rounded-full bg-lime/15 px-2 text-xs font-bold text-lime">↻ re-checked</span>}
             <span className="font-display font-extrabold text-lg" style={{ color: heat(show.score.overall) }}>{show.score.overall}</span>
             <span className="text-white/80 flex-1 min-w-60">{show.score.reason}</span>
             <span className="text-xs font-bold text-lime">click for the fix →</span>

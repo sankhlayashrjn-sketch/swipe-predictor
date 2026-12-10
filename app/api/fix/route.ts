@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { analyze } from "@/lib/analyze";
+import { analyze, rescore } from "@/lib/analyze";
 import { withTimeout } from "@/lib/ai";
 import { rewriteLines, splice } from "@/lib/rewrite";
 import { friendly } from "@/lib/errors";
@@ -32,7 +32,8 @@ async function run(script: string, genre: string) {
 
   const out = splice(lines, edits);
   const newScript = out.join("\n");
-  const after = await analyze(newScript, genre);
+  // Only the rewritten moments go back to the AI; the rest keep their scores.
+  const after = await rescore(base, newScript, genre);
   return { before, after, newScript, changes, improved: after.retentionScore > before.retentionScore };
 }
 

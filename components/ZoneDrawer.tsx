@@ -63,6 +63,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
       <aside className="zd-panel absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto border-l-2 border-ink bg-[#0f0f14] p-6 space-y-5">
         <div className="flex items-center gap-2">
           <span className={`sticker ${isDrop ? "bg-pink" : "bg-lime"}`}>{isDrop ? "viewers swipe here" : "this moment"}</span>
+          {w.rescored && <span className="sticker bg-lime">↻ re-checked</span>}
           <span className="font-mono text-sm text-white/60">{w.start}–{w.end}s</span>
           <div className="ml-auto flex gap-1">
             <button className="btn btn-ghost !px-2 !py-1" onClick={() => onNav(-1)} aria-label="Previous window">←</button>

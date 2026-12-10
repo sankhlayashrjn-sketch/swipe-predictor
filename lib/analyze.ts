@@ -95,7 +95,7 @@ async function pool<T>(tasks: (() => Promise<T>)[], n: number): Promise<T[]> {
   return out;
 }
 
-export async function scoreWindows(wins: Win[], genre: string, language: string, beats: Beat[] = []) {
+export async function scoreWindows(wins: Win[], genre: string, language: string, beats: Beat[] = [], total = wins.length) {
   const started = Date.now();
   const batches: Win[][] = [];
   for (let i = 0; i < wins.length; i += BATCH) batches.push(wins.slice(i, i + BATCH));
@@ -105,14 +105,14 @@ export async function scoreWindows(wins: Win[], genre: string, language: string,
   await pool(batches.map((b) => async () => {
     if (Date.now() - started > AI_BUDGET_MS) { fallback += b.length; return; }
     try {
-      const r = await withTimeout(scoreBatch(b, wins.length, genre, language), 60_000);
+      const r = await withTimeout(scoreBatch(b, total, genre, language), 60_000);
       r.byId.forEach((v, k) => byId.set(k, v)); providers.add(r.provider);
     } catch (e) { console.error("[score batch]", (e as Error).message); fallback += b.length; }
   }), PARALLEL);
 
   const valid = new Set(PATTERNS.map((p) => p.id));
   const scored: ScoredWindow[] = wins.map((w) => {
-    const r = evalRules(w, beats, w.id === 0, w.id === wins.length - 1);
+    const r = evalRules(w, beats, w.id === 0, w.id === total - 1);
     const s = byId.get(w.id);
     if (!s) {
       // AI unavailable for this window: score it with our script checks alone.
@@ -251,8 +251,13 @@ async function analyzeOnce(script: string, genre: string, opts: { skipCache?: bo
     hash, genre: g, language, windows: scored, beats, provider, normalized, ...(normalized ? { tidied: text } : {}),
     createdAt: new Date().toISOString(), ...derive(scored, g),
   };
+  await remember(hash, script, g, result);
+  return result;
+}
+
+async function remember(hash: string, script: string, g: string, result: Analysis) {
   // Don't cache a partial result: next time the AI may be free to score every moment.
-  if (/script checks only/.test(provider)) return result;
+  if (/script checks only/.test(result.provider)) return;
   mem.set(hash, result);
   const stored = {
     retention: result.retentionScore, hook: result.hookScore, cliffhanger: result.cliffhangerScore, unlock: result.unlock,
@@ -260,5 +265,65 @@ async function analyzeOnce(script: string, genre: string, opts: { skipCache?: bo
     sealed: seal(result, keyOf(script, g)),
   };
   await safe((sql) => sql`INSERT INTO analyses (hash, genre, result) VALUES (${hash}, ${g}, ${JSON.stringify(stored)}::jsonb) ON CONFLICT (hash) DO NOTHING`);
+}
+
+const sameBeat = (a: Beat, b: Beat) => a.kind === b.kind && a.speaker === b.speaker && a.text === b.text;
+
+/**
+ * Re-check after an edit: moments whose lines didn't change keep their scores;
+ * only the moments around the edited lines go back to the AI.
+ */
+export async function rescore(oldScript: string, newScript: string, genre: string): Promise<Analysis> {
+  const g = GENRES.includes(genre) ? genre : "Other";
+  const hash = hashOf(newScript, g);
+  const hit = mem.get(hash);
+  if (hit) return { ...hit, cached: true };
+  // Messy text needs the full tidy-up first: fall back to a normal check.
+  if (formatQuality(newScript) < 0.6) return analyze(newScript, g);
+  const old = await analyze(oldScript, g);
+  const oldBeats = old.beats, newBeats = parseBeats(newScript);
+  if (newBeats.length < 2) throw new Error("Script is too short to analyse. Add a few dialogue lines like `NAME: line`.");
+  const oN = oldBeats.length, nN = newBeats.length;
+  let p = 0; while (p < oN && p < nN && sameBeat(oldBeats[p], newBeats[p])) p++;
+  if (p === 0) { let k = 0; while (k < oN && k < nN && sameBeat(oldBeats[oN - 1 - k], newBeats[nN - 1 - k])) k++; if (k === 0) return analyze(newScript, g); }
+  let sfx = 0; while (sfx < oN - p && sfx < nN - p && sameBeat(oldBeats[oN - 1 - sfx], newBeats[nN - 1 - sfx])) sfx++;
+
+  const oldTotal = oldBeats[oN - 1].end, newTotal = newBeats[nN - 1].end;
+  const t0 = p < oN ? oldBeats[p].start : oldTotal;
+  const t1Old = sfx ? oldBeats[oN - sfx].start : oldTotal;
+  const t1New = sfx ? newBeats[nN - sfx].start : newTotal;
+  const delta = t1New - t1Old;
+  const eps = 1e-6;
+  const before = old.windows.filter((w) => w.end <= t0 + eps);
+  const after = old.windows.filter((w) => w.start >= t1Old - eps && w.end > t0 + eps);
+
+  // Window edges: unchanged ones before the edit, fresh 5 s moments over the edit, shifted ones after it.
+  const edges = [0, ...before.map((w) => w.end)];
+  const a = edges[edges.length - 1];
+  const b = after.length ? after[0].start + delta : newTotal;
+  if (b - a > 0.01) {
+    if (a === 0) edges.push(Math.min(3, b));
+    while (edges[edges.length - 1] < b - 0.01) { const next = edges[edges.length - 1] + 5; edges.push(b - next < 2 ? b : next); }
+  }
+  after.forEach((w) => edges.push(+(w.end + delta).toFixed(2)));
+  edges[edges.length - 1] = newTotal;
+  const uniq = edges.filter((e, i) => i === 0 || e > edges[i - 1] + 0.01);
+  const wins = buildWindows(newBeats, uniq);
+
+  const middle = wins.slice(before.length, wins.length - after.length);
+  const language = detectLanguage(newScript);
+  const { scored: fresh, provider } = await scoreWindows(middle, g, language, newBeats, wins.length);
+  const strip = ({ rescored: _r, ...w }: ScoredWindow) => w;
+  const windows: ScoredWindow[] = wins.map((w, i) => {
+    if (i < before.length) return { ...w, score: strip(before[i]).score };
+    if (i >= wins.length - after.length) return { ...w, score: strip(after[i - (wins.length - after.length)]).score };
+    return { ...fresh[i - before.length], rescored: true };
+  });
+  const result: Analysis = {
+    hash, genre: g, language, windows, beats: newBeats, normalized: false,
+    provider: `${provider} · re-checked ${middle.length} of ${wins.length} moments`,
+    createdAt: new Date().toISOString(), ...derive(windows, g),
+  };
+  await remember(hash, newScript, g, result);
   return result;
 }
