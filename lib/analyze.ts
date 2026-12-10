@@ -7,7 +7,7 @@ import { buildWindows, detectLanguage, formatQuality, parseBeats } from "./parse
 import { PATTERNS, patternById } from "./patterns";
 import type { Analysis, Beat, DropOff, RefLink, ScoredWindow, Win } from "./types";
 
-const VERSION = "v1";
+const VERSION = "v2";
 const mem = new Map<string, Analysis>();
 
 // Privacy: the DB never holds script text. Results (which quote the script in reasons) are
@@ -71,8 +71,12 @@ function groundReason(reason: string, text: string): string {
 }
 
 export async function scoreWindows(wins: Win[], genre: string, language: string) {
-  const { data, provider } = await callJSON(scorePrompt(wins, genre, language), ScoreSchema);
-  const byId = new Map(data.windows.map((w) => [w.id, w]));
+  let { data, provider } = await callJSON(scorePrompt(wins, genre, language), ScoreSchema);
+  let byId = new Map(data.windows.map((w) => [w.id, w]));
+  if (wins.some((w) => !byId.has(w.id))) {
+    ({ data, provider } = await callJSON(scorePrompt(wins, genre, language) + "\nIMPORTANT: you skipped windows last time. Return ALL ids.", ScoreSchema));
+    byId = new Map(data.windows.map((w) => [w.id, w]));
+  }
   if (wins.some((w) => !byId.has(w.id))) throw new Error("AI skipped some windows");
   const valid = new Set(PATTERNS.map((p) => p.id));
   const scored: ScoredWindow[] = wins.map((w) => {
@@ -109,7 +113,8 @@ export function derive(windows: ScoredWindow[], genre: string) {
   windows.forEach((w, i) => {
     if (!flagged[i]) return;
     const last = groups[groups.length - 1];
-    if (last && last[last.length - 1].id === w.id - 1) last.push(w); else groups.push([w]);
+    // cap a drop-off at 3 windows (~15 s) so a weak episode yields pinpointed moments, not one giant span
+    if (last && last[last.length - 1].id === w.id - 1 && last.length < 3) last.push(w); else groups.push([w]);
   });
   const severity = (g: ScoredWindow[]) => {
     const min = Math.min(...g.map(ov));

@@ -7,8 +7,9 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
-body { background: var(--background); color: var(--foreground); }
-.card { @apply rounded-xl border border-white/10 bg-white/[0.03] p-4; }
+body { background: radial-gradient(1200px 600px at 10% -10%, rgba(217,70,239,0.18), transparent 60%), radial-gradient(900px 500px at 110% 10%, rgba(56,189,248,0.12), transparent 60%), var(--background); background-attachment: fixed; color: var(--foreground); }
+.glow-text { background: linear-gradient(90deg,#f0abfc,#e879f9 40%,#7dd3fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.card { @apply rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-md shadow-[0_0_0_1px_rgba(255,255,255,0.02),0_10px_40px_-20px_rgba(217,70,239,0.35)]; }
 .btn { @apply rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50; }
-.btn-primary { @apply bg-fuchsia-500 text-white hover:bg-fuchsia-400; }
+.btn-primary { @apply bg-gradient-to-r from-fuchsia-500 to-sky-500 text-white shadow-lg shadow-fuchsia-500/30 hover:brightness-110; }
 .btn-ghost { @apply border border-white/15 hover:bg-white/10; }

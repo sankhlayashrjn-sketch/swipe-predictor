@@ -63,12 +63,20 @@ export async function callJSON<T>(prompt: string, schema: z.ZodType<T>): Promise
         await sleep(1000 * 2 ** i);
       }
     }
-    try {
-      const raw = await groq(prompt);
-      const parsed = schema.safeParse(extractJson(raw));
-      if (parsed.success) return { data: parsed.data, provider: `groq:${process.env.GROQ_MODEL}` };
-      lastErr = new Error("Groq JSON failed validation: " + parsed.error.message.slice(0, 300));
-    } catch (e) { lastErr = e; }
+    for (let i = 0; i < 3 && Date.now() < deadline - 8_000; i++) {
+      try {
+        const raw = await groq(prompt);
+        const parsed = schema.safeParse(extractJson(raw));
+        if (parsed.success) return { data: parsed.data, provider: `groq:${process.env.GROQ_MODEL}` };
+        lastErr = new Error("Groq JSON failed validation: " + parsed.error.message.slice(0, 300));
+        break;
+      } catch (e) {
+        lastErr = e;
+        if (!isRetryable(e)) break;
+        const wait = Number(String((e as Error).message).match(/try again in ([\d.]+)s/)?.[1] ?? 0);
+        await sleep(Math.min(15_000, Math.max(2000 * 2 ** i, wait * 1000 + 300)));
+      }
+    }
   }
   throw lastErr instanceof Error ? lastErr : new Error("AI call failed");
 }

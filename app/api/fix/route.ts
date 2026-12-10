@@ -4,7 +4,7 @@ import { analyze } from "@/lib/analyze";
 import { callJSON, withTimeout } from "@/lib/ai";
 import { friendly } from "@/lib/errors";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const Body = z.object({ script: z.string().min(10).max(20_000), genre: z.string().max(80) });
 const Rewrite = z.object({ lines: z.array(z.string().min(1)).min(1).max(12) });
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   try {
-    return NextResponse.json(await withTimeout(run(parsed.data.script, parsed.data.genre)));
+    return NextResponse.json(await withTimeout(run(parsed.data.script, parsed.data.genre), 115_000));
   } catch (e) {
     console.error("[fix]", e);
     return NextResponse.json({ error: friendly(e) }, { status: 502 });
