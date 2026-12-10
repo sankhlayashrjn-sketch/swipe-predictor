@@ -1,0 +1,1 @@
+{ "seed": "sha256(videoId) order", "note": "No transcripts yet; split is empty until scripts/build-patterns.ts runs with transcripts.", "train": [], "test": [] }

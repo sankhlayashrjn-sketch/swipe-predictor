@@ -1,0 +1,11 @@
+{
+  "status": "starter",
+  "note": "No transcripts loaded yet. These are hand-written starter patterns: general best practice, not yet backed by our data. Run scripts/build-patterns.ts after adding data/transcripts/*.json to replace them with mined patterns.",
+  "patterns": [
+    { "id": "P1", "name": "Cold-open conflict", "description": "The episode opens mid-confrontation, a slap, a shocking line or a direct question, with no setup.", "effect": "peak", "genres": [], "evidence": [], "seenIn": 0, "outOf": 0, "label": "general best practice, not yet backed by our data" },
+    { "id": "P2", "name": "Reveal / status reversal", "description": "A hidden identity, secret, or power shift is revealed (e.g. the 'poor' character is the owner).", "effect": "peak", "genres": [], "evidence": [], "seenIn": 0, "outOf": 0, "label": "general best practice, not yet backed by our data" },
+    { "id": "P3", "name": "Exposition stall", "description": "Characters explain backstory or logistics in long lines with no new conflict, question or reveal.", "effect": "dip", "genres": [], "evidence": [], "seenIn": 0, "outOf": 0, "label": "general best practice, not yet backed by our data" },
+    { "id": "P4", "name": "Low-stakes small talk", "description": "Greetings, pleasantries or routine actions that do not move the conflict forward.", "effect": "dip", "genres": [], "evidence": [], "seenIn": 0, "outOf": 0, "label": "general best practice, not yet backed by our data" },
+    { "id": "P5", "name": "Unanswered-question ending", "description": "The episode ends on an interrupted line, a new threat, or an open question instead of a resolution.", "effect": "peak", "genres": [], "evidence": [], "seenIn": 0, "outOf": 0, "label": "general best practice, not yet backed by our data" }
+  ]
+}
