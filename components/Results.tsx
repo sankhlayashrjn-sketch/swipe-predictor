@@ -87,13 +87,13 @@ function Heatmap({ r, onPick, picked }: { r: Analysis; onPick: (w: ScoredWindow)
             const isDrop = drop.has(w.id);
             return (
               <button key={w.id} type="button" onMouseEnter={() => setHover(w)} onFocus={() => setHover(w)} onClick={() => onPick(w)}
-                aria-label={`${w.start} to ${w.end} seconds, score ${w.score.overall}${isDrop ? ", swipe zone" : ""}`}
+                aria-label={`${w.start} to ${w.end} seconds, watch score ${w.score.overall}${isDrop ? ", viewers swipe here" : ""}`}
                 className={`group relative h-full cursor-pointer rounded-md border-2 bg-white/[0.06] transition-transform hover:-translate-y-1 ${picked === w.id ? "border-ink -translate-y-1" : isDrop ? "border-pink/70" : "border-white/10"}`}
                 style={{ flex: w.end - w.start }}>
                 <span className="hm-cell absolute inset-x-0 bottom-0 rounded-[4px] group-hover:brightness-125" style={{ height: `${Math.max(14, w.score.overall)}%`, background: heat(w.score.overall) }} />
                 <span className="absolute inset-x-0 bottom-1 text-center font-mono text-[10px] font-bold text-[#0a0a0d] mix-blend-normal">{w.score.overall}</span>
                 {isDrop && r.dropoffs.some((d) => d.windowIds[0] === w.id) && (
-                  <span className="hm-flag absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap sticker bg-pink !text-[10px] !px-2 !py-0.5 rotate-[-4deg]">swipe!</span>
+                  <span className="hm-flag absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap sticker bg-pink !text-[10px] !px-2 !py-0.5 rotate-[-4deg]">swipe</span>
                 )}
               </button>
             );

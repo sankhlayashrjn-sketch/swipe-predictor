@@ -59,7 +59,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
       <div className="zd-bg absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={close} />
       <aside className="zd-panel absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto border-l-2 border-ink bg-[#0f0f14] p-6 space-y-5">
         <div className="flex items-center gap-2">
-          <span className={`sticker ${isDrop ? "bg-pink" : "bg-lime"}`}>{isDrop ? "swipe zone" : "moment"}</span>
+          <span className={`sticker ${isDrop ? "bg-pink" : "bg-lime"}`}>{isDrop ? "viewers swipe here" : "this moment"}</span>
           <span className="font-mono text-sm text-white/60">{w.start}–{w.end}s</span>
           <div className="ml-auto flex gap-1">
             <button className="btn btn-ghost !px-2 !py-1" onClick={() => onNav(-1)} aria-label="Previous window">←</button>
@@ -94,7 +94,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
         <details className="zd-item rounded-xl border-2 border-white/10 bg-black/30 p-3 text-xs text-white/60 [&_summary]:cursor-pointer">
           <summary className="font-semibold text-white/70">How we calculated this score</summary>
           <div className="mt-3 space-y-3">
-            <p>Watch score = 75% AI reading ({w.score.aiOverall}) + 25% script checks ({w.score.rulesScore}). Script checks start at 60 and add or subtract points for each check above.</p>
+            <p>We combine two things: an AI reading the scene like a viewer would (it gave {w.score.aiOverall}), and our own script checks listed above (they gave {w.score.rulesScore}). The AI counts for three quarters of the score.</p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               {METRICS.map((k) => (
                 <div key={k}>
@@ -103,8 +103,8 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
                 </div>
               ))}
             </div>
-            <p>Evidence: {drop?.evidence ?? (w.score.noEvidence ? "No library evidence." : "Patterns: " + w.score.patternIds.map((p) => names[p] ?? p).join(", "))}</p>
-            {drop && drop.refs.length > 0 && <p>Real dips in this genre (heatmap only, content not matched): {drop.refs.map((x) => <a key={x.videoId} href={x.url} target="_blank" rel="noreferrer" className="underline text-pink mr-2">{x.title.slice(0, 30)}… ({x.note})</a>)}</p>}
+            
+            {drop && drop.refs.length > 0 && <p>See where real viewers lost interest in similar shows: {drop.refs.map((x) => <a key={x.videoId} href={x.url} target="_blank" rel="noreferrer" className="underline text-pink mr-2">{x.title.slice(0, 30)}… ({x.note})</a>)}</p>}
           </div>
         </details>
 
@@ -113,7 +113,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
           <pre className="whitespace-pre-wrap rounded-xl bg-black/50 border-2 border-white/10 p-3 text-xs font-mono">{lineIdx.map((i) => lines[i]).join("\n")}</pre>
           {!rw && (
             <button className="btn btn-pink w-full justify-center" disabled={loading || busy || !canRewrite} onClick={rewrite}>
-              {loading ? "Rewriting this moment…" : canRewrite ? "✦ Rewrite this moment" : "Rewrite unavailable (script changed or was normalised)"}
+              {loading ? "Rewriting this moment…" : canRewrite ? "✦ Rewrite this moment" : "Rewrite unavailable (the script changed)"}
             </button>
           )}
           {err && <p role="alert" className="text-xs text-[#ff8080]">{err}</p>}

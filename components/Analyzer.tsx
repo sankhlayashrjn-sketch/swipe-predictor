@@ -78,7 +78,7 @@ export default function Analyzer({ genres, patterns }: { genres: string[]; patte
           {res && res.dropoffs.length > 0 && (
             <button className="btn btn-pink" disabled={!!busy} onClick={doFix}>{busy === "fix" ? "Fixing all swipe moments (~1 min)…" : "Fix all swipe moments"}</button>
           )}
-          <span className="text-xs text-white/40">Never stored — only a hash + an encrypted result.</span>
+          <span className="text-xs text-white/40">We never save your script.</span>
         </div>
         {busy && <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-1/3 rounded-full bg-gradient-to-r from-pink via-yellow to-lime animate-[loadbar_1.2s_ease-in-out_infinite]" /></div>}
         {err && <p role="alert" className="text-sm font-semibold text-[#ff8080]">{err}</p>}

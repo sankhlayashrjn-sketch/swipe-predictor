@@ -6,7 +6,7 @@ const ok = (name: string, cond: boolean, info = "") => { console.log(`${cond ? "
 const post = (p: string, body: unknown) => fetch(BASE + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 (async () => {
-  for (const [p, must] of [["/", "Drop a script file"], ["/rules", "rules engine"], ["/proof", "Backtest pending"], ["/library", "Reference library"], ["/about", "Privacy"]] as const) {
+  for (const [p, must] of [["/", "Drop a script file"], ["/rules", "How it works"], ["/proof", "Does it actually work"], ["/library", "Real shows we learn from"], ["/about", "Your privacy"]] as const) {
     const r = await fetch(BASE + p); const t = await r.text();
     ok(`GET ${p}`, r.status === 200 && t.includes(must), `${r.status}`);
     ok(`banner on ${p}`, t.includes("Scores are predictions, not real audience data"));

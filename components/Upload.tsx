@@ -30,7 +30,7 @@ export default function Upload({ onText }: { onText: (text: string, note: string
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-pink shrink-0" aria-hidden><path d="M12 16V4m0 0l-4 4m4-4l4 4" /><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" /></svg>
       <div className="text-sm">
         <b>{state.busy ? state.msg : "Drop a script file or click to upload"}</b>
-        <div className="text-xs text-white/50">.txt · .docx · .pdf · .srt · .vtt · .rtf · .md and more · max 4 MB · never stored</div>
+        <div className="text-xs text-white/50">Word, PDF, text or subtitle files · up to 4 MB</div>
       </div>
       {state.msg && !state.busy && <span role="status" className={`ml-auto text-xs font-semibold ${state.err ? "text-[#ff8080]" : "text-lime"}`}>{state.msg}</span>}
       <input ref={input} type="file" accept={ACCEPT} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) send(f); e.target.value = ""; }} />
