@@ -8,7 +8,7 @@ import { PATTERNS, patternById } from "./patterns";
 import { BLEND, evalRules } from "./rules";
 import type { Analysis, Beat, DropOff, RefLink, ScoredWindow, Win } from "./types";
 
-const VERSION = "v6";
+const VERSION = "v7";
 const mem = new Map<string, Analysis>();
 
 // Privacy: the DB never holds script text. Results (which quote the script in reasons) are
@@ -248,7 +248,7 @@ async function analyzeOnce(script: string, genre: string, opts: { skipCache?: bo
   const language = detectLanguage(text);
   const { scored, provider } = await scoreWindows(wins, g, language, beats);
   const result: Analysis = {
-    hash, genre: g, language, windows: scored, beats, provider, normalized,
+    hash, genre: g, language, windows: scored, beats, provider, normalized, ...(normalized ? { tidied: text } : {}),
     createdAt: new Date().toISOString(), ...derive(scored, g),
   };
   // Don't cache a partial result: next time the AI may be free to score every moment.

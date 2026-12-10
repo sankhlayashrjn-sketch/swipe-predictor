@@ -16,12 +16,15 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const lineIdx = [...new Set(w.beatIds.map((b) => r.beats[b]?.lineIndex).filter((x): x is number => x !== undefined))].sort((a, b) => a - b);
-  const lines = script.split(/\r?\n/);
+  // If we had to tidy a messy script, the timeline points at the tidied lines, so rewrite those.
+  const base = r.normalized && r.tidied ? r.tidied : script;
+  const lines = base.split(/\r?\n/);
   const drop = r.dropoffs.find((d) => d.windowIds.includes(w.id));
   const isDrop = !!drop;
   const penalties = (w.score.rules ?? []).filter((x) => x.effect < 0);
   const boosts = (w.score.rules ?? []).filter((x) => x.effect > 0);
-  const canRewrite = !r.normalized && lineIdx.length > 0 && lineIdx.every((i) => i < lines.length);
+  // Rewrite needs the lines we scored to still be where they were (the user may have edited the box since).
+  const canRewrite = lineIdx.length > 0 && w.beatIds.every((b) => { const bt = r.beats[b]; return !bt || (lines[bt.lineIndex] ?? "").includes(bt.text.slice(0, 40)); });
 
   useGSAP(() => {
     gsap.fromTo(".zd-panel", { xPercent: 100 }, { xPercent: 0, duration: 0.5, ease: "expo.out" });
@@ -39,7 +42,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
     setLoading(true); setErr("");
     try {
       const res = await fetch("/api/rewrite", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ script, lineIdx, problem: w.score.reason, tips: penalties.map((p) => p.tip) }) });
+        body: JSON.stringify({ script: base, lineIdx, problem: w.score.reason, tips: penalties.map((p) => p.tip) }) });
       const j = await res.json();
       if (!res.ok) setErr(j.error ?? "Rewrite failed."); else { setRw(j); setTimeout(() => gsap.fromTo(".zd-new", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(2)" }), 0); }
     } catch { setErr("Network error."); }
@@ -113,7 +116,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
           <pre className="whitespace-pre-wrap rounded-xl bg-black/50 border-2 border-white/10 p-3 text-xs font-mono">{lineIdx.map((i) => lines[i]).join("\n")}</pre>
           {!rw && (
             <button className="btn btn-pink w-full justify-center" disabled={loading || busy || !canRewrite} onClick={rewrite}>
-              {loading ? "Rewriting this moment…" : canRewrite ? "✦ Rewrite this moment" : "Rewrite unavailable (the script changed)"}
+              {loading ? "Rewriting this moment…" : canRewrite ? "✦ Rewrite this moment" : "Re-check the script first: it was edited after scoring"}
             </button>
           )}
           {err && <p role="alert" className="text-xs text-[#ff8080]">{err}</p>}

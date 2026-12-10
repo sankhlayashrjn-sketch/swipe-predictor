@@ -11,7 +11,9 @@ const Body = z.object({ script: z.string().min(10).max(20_000), genre: z.string(
 
 async function run(script: string, genre: string) {
   const before = await analyze(script, genre);
-  const lines = script.split(/\r?\n/);
+  // A messy script was tidied before scoring; rewrite the tidied lines the timeline points at.
+  const base = before.tidied ?? script;
+  const lines = base.split(/\r?\n/);
   const used = new Set<number>();
   const changes: { start: number; end: number; oldText: string; newText: string; reason: string }[] = [];
   const edits: { idx: number[]; repl: string[] }[] = [];
@@ -19,14 +21,14 @@ async function run(script: string, genre: string) {
   for (const d of before.dropoffs) {
     const idx = [...new Set(d.windowIds.flatMap((id) => before.windows[id].beatIds).map((b) => before.beats[b].lineIndex))]
       .filter((i) => !used.has(i)).sort((a, b) => a - b);
-    if (!idx.length || before.normalized) continue;
+    if (!idx.length) continue;
     idx.forEach((i) => used.add(i));
     const tips = [...new Set(d.windowIds.flatMap((id) => before.windows[id].score.rules?.filter((r) => r.effect < 0).map((r) => r.tip) ?? []))];
     const { oldText, newLines } = await rewriteLines(lines, idx, d.reason, tips);
     edits.push({ idx, repl: newLines });
     changes.push({ start: d.start, end: d.end, oldText, newText: newLines.join("\n"), reason: d.reason });
   }
-  if (!edits.length) return { before, after: before, newScript: script, changes, improved: false };
+  if (!edits.length) return { before, after: before, newScript: base, changes, improved: false };
 
   const out = splice(lines, edits);
   const newScript = out.join("\n");

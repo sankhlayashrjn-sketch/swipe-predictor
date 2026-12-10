@@ -81,6 +81,16 @@ function Heatmap({ r, onPick, picked }: { r: Analysis; onPick: (w: ScoredWindow)
         <h2 className="font-display text-2xl font-bold">Where viewers stay, and where they swipe</h2>
         <span className="text-xs text-white/50">click any bar to see why and how to fix it</span>
       </div>
+      <details className="mb-5 rounded-xl border-2 border-white/10 bg-black/30 px-4 py-3 text-sm text-white/75">
+        <summary className="cursor-pointer font-bold text-white/90">How is this heatmap made?</summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5">
+          <li><b>Your script becomes a timeline.</b> Each spoken line lasts about as long as it takes to say (roughly 2.5 words a second). Each action line in brackets counts as 2 seconds, a pause or silence as 3.5. Titles and separator lines are skipped.</li>
+          <li><b>The timeline is cut into short moments.</b> The first bar is the first 3 seconds, because that&apos;s when most people decide. After that, every bar is 5 seconds.</li>
+          <li><b>Every moment gets a Watch score from 0 to 100.</b> An AI reads the moment the way a viewer would: is there a hook, a fight, a question we want answered, real feeling, good pace, is it easy to follow? Our own script checks then add or take away points for things like a slow start, too much explaining or small talk, or for a secret coming out. The AI counts for three quarters of the score, the checks for one quarter.</li>
+          <li><b>The colour shows the score.</b> Green means people keep watching, red means they are likely to scroll away. A bar is marked <b>swipe</b> when its score is below 50, or when it falls 20 points or more from the moment before. We point out the three worst.</li>
+        </ol>
+        <p className="mt-3 text-white/55">It&apos;s a prediction from the script, not real viewer data. The same script always gets the same heatmap.</p>
+      </details>
       <div className="relative">
         <div className="flex h-32 items-end gap-[3px]" onMouseLeave={() => setHover(null)}>
           {r.windows.map((w) => {

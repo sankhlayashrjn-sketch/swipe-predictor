@@ -195,3 +195,10 @@ describe("script similarity", () => {
     assert.equal(titleOf("(Rain.)\nANNA: You lied to me."), "You lied to me.");
   });
 });
+
+describe("titles and separators", () => {
+  it("are not scored as moments", () => {
+    const b = parseBeats("The Toast (Corporate / Psychological)\n---\n(Glasses clink.)\nARJUN: To the man who made us all rich.\n***\nNEHA: To the man about to go to prison.");
+    assert.deepEqual(b.map((x) => x.text), ["Glasses clink.", "To the man who made us all rich.", "To the man about to go to prison."]);
+  });
+});

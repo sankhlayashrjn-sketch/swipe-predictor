@@ -13,9 +13,29 @@ export function detectLanguage(text: string): string {
   return hinglish >= 3 ? "Hinglish" : "English";
 }
 
+const SEPARATOR = /^[-=*_~#•·.\s]{3,}$/;
+const LABEL = /^(#{1,6}\s|title\b|episode\b|ep\.?\s*\d|scene\s*\d|act\s*\d|part\s*\d|genre\b|logline\b|written by\b|draft\b|characters?\s*:|cast\s*:|(fade (in|out)|cut to|smash cut|dissolve to)\b)/i;
+
+/** Titles, separators, headings and transitions: not part of what viewers see or hear. */
+export function skippedLines(script: string): Set<number> {
+  const lines = script.split(/\r?\n/).map((l) => l.trim());
+  const firstDialogue = lines.findIndex((l) => DIALOGUE_RE.test(l) && !LABEL.test(l));
+  const skip = new Set<number>();
+  lines.forEach((l, i) => {
+    if (!l) return;
+    const short = l.split(/\s+/).length <= 8;
+    if (SEPARATOR.test(l)) skip.add(i);
+    else if (short && LABEL.test(l)) skip.add(i);
+    // a short heading-like line before anyone speaks (e.g. "The Toast (Corporate / Psychological)") is a title
+    else if (short && (firstDialogue === -1 || i < firstDialogue) && !ACTION_RE.test(l) && !/[.!?।"”]$/.test(l)) skip.add(i);
+  });
+  return skip;
+}
+
 /** Fraction of non-empty lines that look like `NAME: line` or `(action)` / `[action]`. */
 export function formatQuality(script: string): number {
-  const lines = script.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const skip = skippedLines(script);
+  const lines = script.split(/\r?\n/).map((l) => l.trim()).filter((l, i) => l && !skip.has(i));
   if (!lines.length) return 0;
   return lines.filter((l) => DIALOGUE_RE.test(l) || ACTION_RE.test(l)).length / lines.length;
 }
@@ -23,9 +43,10 @@ export function formatQuality(script: string): number {
 export function parseBeats(script: string): Beat[] {
   const beats: Beat[] = [];
   let t = 0;
+  const skip = skippedLines(script);
   script.split(/\r?\n/).forEach((raw, lineIndex) => {
     const line = raw.trim();
-    if (!line) return;
+    if (!line || skip.has(lineIndex)) return;
     let dur: number, kind: Beat["kind"], text: string, speaker: string | undefined;
     const d = line.match(DIALOGUE_RE);
     const a = line.match(ACTION_RE);
@@ -36,7 +57,7 @@ export function parseBeats(script: string): Beat[] {
       kind = "dialogue"; speaker = d[1].trim(); text = d[3].trim();
       dur = wordCount(text) / WPS + 0.3;
     } else {
-      kind = "action"; text = line; dur = 2; // scene headings / loose narration
+      kind = "action"; text = line; dur = /^(INT|EXT)\b/i.test(line) ? 1 : 2; // scene headings / loose narration
     }
     beats.push({ id: beats.length, kind, speaker, text, lineIndex, start: +t.toFixed(2), end: +(t + dur).toFixed(2) });
     t += dur;

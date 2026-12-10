@@ -21,7 +21,7 @@ const post = (p: string, body: unknown) => fetch(BASE + p, { method: "POST", hea
   ok("extract reads .srt", ex.text === "MEERA: Who are you?", JSON.stringify(ex).slice(0, 80));
 
   let t = Date.now();
-  const w = await (await post("/api/analyze", { script: WEAK_SAMPLE, genre: "Family drama" })).json();
+  const w = await (await post("/api/analyze", { script: WEAK_SAMPLE, genre: "Other" })).json();
   ok("analyze weak sample", typeof w.retentionScore === "number", `${w.retentionScore ?? w.error} · ${(Date.now() - t) / 1000}s · ${w.provider}`);
   t = Date.now();
   const s = await (await post("/api/analyze", { script: STRONG_SAMPLE, genre: "Underdog comeback / hidden identity" })).json();
@@ -29,7 +29,7 @@ const post = (p: string, body: unknown) => fetch(BASE + p, { method: "POST", hea
   ok("weak ≥ 15 points below strong", s.retentionScore - w.retentionScore >= 15, `${w.retentionScore} vs ${s.retentionScore}`);
   ok("every swipe zone quotes the script + has evidence", (w.dropoffs ?? []).every((d: { reason: string; evidence: string }) => /["“]/.test(d.reason) && d.evidence.length > 0));
   ok("every window has rules + a single watch score", (w.windows ?? []).every((x: { score: { overall: number; rules: unknown[] } }) => x.score.overall >= 0 && Array.isArray(x.score.rules)));
-  const w2 = await (await post("/api/analyze", { script: WEAK_SAMPLE, genre: "Family drama" })).json();
+  const w2 = await (await post("/api/analyze", { script: WEAK_SAMPLE, genre: "Other" })).json();
   ok("same script twice → identical scores", JSON.stringify(w2.windows?.map((x: { score: { overall: number } }) => x.score.overall)) === JSON.stringify(w.windows?.map((x: { score: { overall: number } }) => x.score.overall)), `cached=${w2.cached}`);
 
   const zone = w.dropoffs?.[0];
@@ -41,11 +41,11 @@ const post = (p: string, body: unknown) => fetch(BASE + p, { method: "POST", hea
   }
   // Saved scripts: save → same-script flag → new version → list → delete (uses a throwaway owner id)
   const owner = "smoketest-" + Date.now();
-  const sv = await (await post("/api/scripts", { owner, text: WEAK_SAMPLE, genre: "Family drama", score: 5, source: "new" })).json();
+  const sv = await (await post("/api/scripts", { owner, text: WEAK_SAMPLE, genre: "Other", score: 5, source: "new" })).json();
   ok("save a new script", sv.saved === true && !!sv.scriptId, JSON.stringify(sv).slice(0, 80));
-  const dup = await (await post("/api/scripts", { owner, text: WEAK_SAMPLE.replace("Jaipur", "Udaipur"), genre: "Family drama", score: 6, source: "new" })).json();
+  const dup = await (await post("/api/scripts", { owner, text: WEAK_SAMPLE.replace("Jaipur", "Udaipur"), genre: "Other", score: 6, source: "new" })).json();
   ok("same script is flagged", dup.similar?.[0]?.level === "same", JSON.stringify(dup.similar?.[0] ?? {}).slice(0, 90));
-  const v2 = await (await post("/api/scripts", { owner, scriptId: sv.scriptId, text: WEAK_SAMPLE + "\n(She gasps.)", genre: "Family drama", score: 9, source: "edit" })).json();
+  const v2 = await (await post("/api/scripts", { owner, scriptId: sv.scriptId, text: WEAK_SAMPLE + "\n(She gasps.)", genre: "Other", score: 9, source: "edit" })).json();
   ok("edit saves version 2", v2.version === 2);
   const list = await (await fetch(`${BASE}/api/scripts?owner=${owner}`)).json();
   ok("My scripts lists both", list.scripts?.length === 2);

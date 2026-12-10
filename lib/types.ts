@@ -39,5 +39,5 @@ export type Analysis = {
   windows: ScoredWindow[]; beats: Beat[];
   hookScore: number; cliffhangerScore: number; retentionScore: number;
   unlock: "Likely" | "Maybe" | "Unlikely"; dropoffs: DropOff[];
-  provider: string; normalized: boolean; cached?: boolean; createdAt: string;
+  provider: string; normalized: boolean; /** the tidied script the timeline was built from, when we had to tidy it */ tidied?: string; cached?: boolean; createdAt: string;
 };

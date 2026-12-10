@@ -59,7 +59,7 @@ export default function MyScripts() {
             <div className="font-display text-4xl font-extrabold w-14 text-center" style={{ color: s.latest_score === null ? "#888" : heat(s.latest_score) }}>{s.latest_score ?? "–"}</div>
             <div className="min-w-0 flex-1">
               <div className="font-display text-lg font-bold truncate">{s.title}</div>
-              <div className="text-xs text-white/50">{s.genre} · {s.latest_version} version{s.latest_version > 1 ? "s" : ""} · last worked on {when(s.updated_at)}</div>
+              <div className="text-xs text-white/50">{s.latest_version} version{s.latest_version > 1 ? "s" : ""} · last worked on {when(s.updated_at)}</div>
             </div>
             <a href={`/?script=${s.id}&v=${s.latest_version}`} className="btn btn-primary">Open</a>
             <button className="btn btn-ghost" onClick={() => toggle(s.id)} aria-expanded={open === s.id}>{open === s.id ? "Hide history" : "History"}</button>
