@@ -1,0 +1,422 @@
+{
+ "asOf": "2026-12-10",
+ "libraryChecked": 28,
+ "libraryWithEpisodes": 0,
+ "split": [
+  {
+   "id": "aY8nLmdnCto",
+   "title": "Lakshmi Ghar Aayi : Part 1 | New Hindi Micro Drama | 2D Animated",
+   "channel": "Silent Bloom Stories",
+   "len": 892,
+   "views": 1429192,
+   "episodes": [
+    {
+     "n": 1,
+     "at": 0,
+     "end": 70,
+     "label": "बीवी बाथरूम में है"
+    },
+    {
+     "n": 2,
+     "at": 70,
+     "end": 153,
+     "label": "पाँच दिन की बीवी"
+    },
+    {
+     "n": 3,
+     "at": 153,
+     "end": 241,
+     "label": "तीन शर्तें"
+    },
+    {
+     "n": 4,
+     "at": 241,
+     "end": 346,
+     "label": "ट्रेन में रिहर्सल"
+    },
+    {
+     "n": 5,
+     "at": 346,
+     "end": 407,
+     "label": "गृहप्रवेश"
+    },
+    {
+     "n": 6,
+     "at": 407,
+     "end": 508,
+     "label": "मॉल के अंदर मंदिर"
+    },
+    {
+     "n": 7,
+     "at": 508,
+     "end": 587,
+     "label": "धनतेरस की खरीदारी"
+    },
+    {
+     "n": 8,
+     "at": 587,
+     "end": 667,
+     "label": "पुश्तैनी कुम्हार"
+    },
+    {
+     "n": 9,
+     "at": 667,
+     "end": 800,
+     "label": "नमक वाली खीर"
+    },
+    {
+     "n": 10,
+     "at": 800,
+     "end": 867,
+     "label": "सात फेरे"
+    }
+   ],
+   "heatmap": null
+  }
+ ],
+ "series": [
+  {
+   "series": "Beta Bana Billionaire",
+   "channel": "Quick TV",
+   "channelId": "UCf8vsAdk3eQn3tZLm6Ikrwg",
+   "episodes": [
+    {
+     "ep": 1,
+     "id": "Rb3XCE9xqbY",
+     "len": 180,
+     "views": 391126
+    },
+    {
+     "ep": 2,
+     "id": "4xFp4Hb2wgk",
+     "len": 77,
+     "views": 384198
+    },
+    {
+     "ep": 3,
+     "id": "aJ2jD79CRj8",
+     "len": 71,
+     "views": 264170
+    },
+    {
+     "ep": 4,
+     "id": "XOEmdDJw17A",
+     "len": 104,
+     "views": 273819
+    },
+    {
+     "ep": 5,
+     "id": "J7qnCT-ngBw",
+     "len": 54,
+     "views": 433447
+    },
+    {
+     "ep": 6,
+     "id": "l4BO-sHezeE",
+     "len": 138,
+     "views": 376684
+    },
+    {
+     "ep": 7,
+     "id": "bKpaGxYu2S4",
+     "len": 86,
+     "views": 763992
+    },
+    {
+     "ep": 8,
+     "id": "bTWX2yIS5l0",
+     "len": 106,
+     "views": 422786
+    },
+    {
+     "ep": 9,
+     "id": "sjGKNRmQe1M",
+     "len": 146,
+     "views": 592160
+    },
+    {
+     "ep": 10,
+     "id": "jjjoY6ignWo",
+     "len": 91,
+     "views": 550179
+    }
+   ]
+  },
+  {
+   "series": "Autoraja",
+   "channel": "BULLET Microdrama App",
+   "channelId": "UCMrUwQBI5yope6tV0hcYcZA",
+   "episodes": [
+    {
+     "ep": 1,
+     "id": "aTKoL4qTKrM",
+     "len": 94,
+     "views": 169796
+    },
+    {
+     "ep": 2,
+     "id": "DX08wXJOO9I",
+     "len": 73,
+     "views": 114779
+    },
+    {
+     "ep": 3,
+     "id": "TAzUuxf8_w8",
+     "len": 67,
+     "views": 121986
+    },
+    {
+     "ep": 4,
+     "id": "3-hVR_XieH8",
+     "len": 60,
+     "views": 131238
+    },
+    {
+     "ep": 5,
+     "id": "XzP3kt2VwtM",
+     "len": 98,
+     "views": 162623
+    }
+   ]
+  },
+  {
+   "series": "Hurmat",
+   "channel": "Drama Daastaan",
+   "channelId": "UC_PhQUh1WJKgbiXgbuOuCdw",
+   "episodes": [
+    {
+     "ep": 1,
+     "id": "mWL_bOrg1cI",
+     "len": 77,
+     "views": 3223610
+    },
+    {
+     "ep": 2,
+     "id": "0YQGtlh8UAk",
+     "len": 72,
+     "views": 301566
+    },
+    {
+     "ep": 3,
+     "id": "or9Adri4F6M",
+     "len": 72,
+     "views": 227977
+    },
+    {
+     "ep": 4,
+     "id": "FTz4RlqkaF8",
+     "len": 82,
+     "views": 27393
+    },
+    {
+     "ep": 5,
+     "id": "3UjqLVVCpu4",
+     "len": 78,
+     "views": 104104
+    },
+    {
+     "ep": 6,
+     "id": "Li1exU72ghc",
+     "len": 61,
+     "views": 50545
+    },
+    {
+     "ep": 7,
+     "id": "eGJvaJVBOjE",
+     "len": 76,
+     "views": 157802
+    },
+    {
+     "ep": 8,
+     "id": "XqaFld8sLfg",
+     "len": 66,
+     "views": 62805
+    },
+    {
+     "ep": 9,
+     "id": "Qy_iRszlyHQ",
+     "len": 56,
+     "views": 109875
+    },
+    {
+     "ep": 10,
+     "id": "OtpLBRgD4r4",
+     "len": 61,
+     "views": 6961
+    },
+    {
+     "ep": 11,
+     "id": "MokUFlNgo50",
+     "len": 62,
+     "views": 58639
+    }
+   ]
+  },
+  {
+   "series": "Ghar Ki Bahu",
+   "channel": "Gurpreeet SinghH - Singh Saab",
+   "channelId": "UC_kX-lnKi0WP_yz1uHM3iwA",
+   "episodes": [
+    {
+     "ep": 1,
+     "id": "pSDz4uHYUyk",
+     "len": 177,
+     "views": 446681
+    },
+    {
+     "ep": 2,
+     "id": "LJtv3Oxozjg",
+     "len": 179,
+     "views": 177676
+    },
+    {
+     "ep": 3,
+     "id": "XIZMWjKXIbE",
+     "len": 174,
+     "views": 371418
+    },
+    {
+     "ep": 4,
+     "id": "-EsHnrNe5ss",
+     "len": 171,
+     "views": 204206
+    },
+    {
+     "ep": 5,
+     "id": "BiT6MgmnKN8",
+     "len": 169,
+     "views": 671252
+    },
+    {
+     "ep": 6,
+     "id": "cKHhI05jYUw",
+     "len": 179,
+     "views": 354785
+    },
+    {
+     "ep": 7,
+     "id": "_dgl4EjoDe8",
+     "len": 156,
+     "views": 113339
+    },
+    {
+     "ep": 8,
+     "id": "EF0662lpIYg",
+     "len": 177,
+     "views": 130428
+    },
+    {
+     "ep": 9,
+     "id": "yU2lyMugV04",
+     "len": 179,
+     "views": 263193
+    }
+   ]
+  },
+  {
+   "series": "Happy Birthday",
+   "channel": "VSF Productions",
+   "channelId": "UCJZdn5wfu_x4TGJ5PVOKQ3g",
+   "episodes": [
+    {
+     "ep": 1,
+     "id": "4a-TE2PdLv8",
+     "len": 180,
+     "views": 617931
+    },
+    {
+     "ep": 2,
+     "id": "YRFnGHLii_4",
+     "len": 178,
+     "views": 267084
+    },
+    {
+     "ep": 3,
+     "id": "uA4wAIX0XeA",
+     "len": 152,
+     "views": 132626
+    }
+   ]
+  },
+  {
+   "series": "Who Sent the Flowers?",
+   "channel": "Marriage of God",
+   "channelId": "UCanJs7ZQWqxEca94bn33FAw",
+   "episodes": [
+    {
+     "ep": 1,
+     "id": "nkYtnRXjj8k",
+     "len": 158,
+     "views": 422391
+    },
+    {
+     "ep": 2,
+     "id": "VrlJb4ZS1D0",
+     "len": 175,
+     "views": 15791
+    },
+    {
+     "ep": 3,
+     "id": "t-GumUKpxaU",
+     "len": 171,
+     "views": 13697
+    },
+    {
+     "ep": 4,
+     "id": "I2WQIbywdLs",
+     "len": 61,
+     "views": 2460
+    },
+    {
+     "ep": 5,
+     "id": "p1qSGgbRwlQ",
+     "len": 61,
+     "views": 1710
+    },
+    {
+     "ep": 6,
+     "id": "RutjkErP0lY",
+     "len": 215,
+     "views": 1329
+    },
+    {
+     "ep": 7,
+     "id": "ut-uD2kByRM",
+     "len": 40,
+     "views": 1465
+    },
+    {
+     "ep": 8,
+     "id": "nWse1HgM_Po",
+     "len": 231,
+     "views": 1253
+    }
+   ]
+  },
+  {
+   "series": "Base Wives",
+   "channel": "West House Studios",
+   "channelId": "UC4mO1tcHvqHS6evs_IQGFKA",
+   "episodes": [
+    {
+     "ep": 1,
+     "id": "kUli7hxMCOE",
+     "len": 61,
+     "views": 196983
+    },
+    {
+     "ep": 2,
+     "id": "WZ-5q5irdeI",
+     "len": 63,
+     "views": 9862
+    },
+    {
+     "ep": 3,
+     "id": "o_Gsca0bSLM",
+     "len": 61,
+     "views": 2202
+    }
+   ]
+  }
+ ]
+}

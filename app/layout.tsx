@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="font-display text-xl font-extrabold tracking-tight mr-auto">
               swipe<span className="text-pink">.</span>predictor
             </Link>
-            {[["/", "Try it"], ["/scripts", "My scripts"], ["/rules", "How it works"], ["/library", "Real shows"]].map(([h, l]) => (
+            {[["/", "Try it"], ["/scripts", "My scripts"], ["/rules", "How it works"], ["/library", "Real shows"], ["/research", "Research"]].map(([h, l]) => (
               <Link key={h} href={h} className="rounded-lg px-2 py-1 font-semibold text-white/70 hover:text-[#0a0a0d] hover:bg-lime transition">{l}</Link>
             ))}
           </nav>
