@@ -27,7 +27,7 @@ async function main() {
     const beats: Beat[] = t.map((x, i) => ({ id: i, kind: "dialogue", speaker: "LINE", text: x.text, lineIndex: i, start: x.t, end: t[i + 1]?.t ?? Math.min(v.lengthSeconds, x.t + 4) }));
     const edges = [...h.map((p) => p.startSec), v.lengthSeconds];
     const wins = buildWindows(beats, edges);
-    const { scored, provider: p } = await scoreWindows(wins, v.genre, "English"); provider = p;
+    const { scored, provider: p } = await scoreWindows(wins, v.genre, "English", beats); provider = p;
     const { dropoffs } = derive(scored, v.genre);
     const predicted = scored.map((w) => w.score.overall);
     const predictedDips = [...new Set(dropoffs.flatMap((d) => d.windowIds))];

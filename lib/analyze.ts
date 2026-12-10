@@ -5,9 +5,10 @@ import { safe } from "./db";
 import { GENRES, VIDEOS, fmt, ytAt } from "./library";
 import { buildWindows, detectLanguage, formatQuality, parseBeats } from "./parser";
 import { PATTERNS, patternById } from "./patterns";
+import { BLEND, evalRules } from "./rules";
 import type { Analysis, Beat, DropOff, RefLink, ScoredWindow, Win } from "./types";
 
-const VERSION = "v2";
+const VERSION = "v3";
 const mem = new Map<string, Analysis>();
 
 // Privacy: the DB never holds script text. Results (which quote the script in reasons) are
@@ -70,7 +71,7 @@ function groundReason(reason: string, text: string): string {
   return words ? `${reason} — "${words}"` : reason;
 }
 
-export async function scoreWindows(wins: Win[], genre: string, language: string) {
+export async function scoreWindows(wins: Win[], genre: string, language: string, beats: Beat[] = []) {
   let { data, provider } = await callJSON(scorePrompt(wins, genre, language), ScoreSchema);
   let byId = new Map(data.windows.map((w) => [w.id, w]));
   if (wins.some((w) => !byId.has(w.id))) {
@@ -92,7 +93,9 @@ export async function scoreWindows(wins: Win[], genre: string, language: string)
   const scored: ScoredWindow[] = wins.map((w) => {
     const s = byId.get(w.id)!;
     const patternIds = s.patternIds.filter((id) => valid.has(id));
-    return { ...w, score: { ...s, reason: groundReason(s.reason, w.text), patternIds, noEvidence: patternIds.length === 0 } };
+    const r = evalRules(w, beats, w.id === 0, w.id === wins.length - 1);
+    const overall = Math.round(BLEND.ai * s.overall + BLEND.rules * r.score);
+    return { ...w, score: { ...s, overall, aiOverall: s.overall, rulesScore: r.score, rules: r.hits, reason: groundReason(s.reason, w.text), patternIds, noEvidence: patternIds.length === 0 } };
   });
   return { scored, provider };
 }
@@ -188,7 +191,7 @@ export async function analyze(script: string, genre: string, opts: { skipCache?:
   if (beats.length < 2) throw new Error("Script is too short to analyse. Add a few dialogue lines like `NAME: line`.");
   const wins = buildWindows(beats);
   const language = detectLanguage(text);
-  const { scored, provider } = await scoreWindows(wins, g, language);
+  const { scored, provider } = await scoreWindows(wins, g, language, beats);
   const result: Analysis = {
     hash, genre: g, language, windows: scored, beats, provider, normalized,
     createdAt: new Date().toISOString(), ...derive(scored, g),

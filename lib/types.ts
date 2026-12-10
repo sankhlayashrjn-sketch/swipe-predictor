@@ -25,6 +25,8 @@ export type Win = {
 export type WindowScore = {
   hook: number; conflict: number; curiosity: number; emotion: number; pace: number;
   clarity: number; overall: number; reason: string; patternIds: string[]; noEvidence: boolean;
+  aiOverall: number; rulesScore: number;
+  rules: { id: string; name: string; effect: number; evidence: string; tip: string }[];
 };
 export type ScoredWindow = Win & { score: WindowScore };
 export type RefLink = { videoId: string; title: string; atSec: number; url: string; note: string };
