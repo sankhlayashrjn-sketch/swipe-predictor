@@ -9,7 +9,6 @@ const post = (p: string, body: unknown) => fetch(BASE + p, { method: "POST", hea
   for (const [p, must] of [["/", "Drop a script file"], ["/rules", "How we predict the swipe"], ["/library", "Real shows we learn from"], ["/scripts", "My scripts"]] as const) {
     const r = await fetch(BASE + p); const t = await r.text();
     ok(`GET ${p}`, r.status === 200 && t.includes(must), `${r.status}`);
-    ok(`banner on ${p}`, t.includes("Scores are predictions, not real audience data"));
   }
   ok("no API key in home HTML", !/AIza|gsk_|AQ\.Ab8/.test(await (await fetch(BASE + "/")).text()));
 
@@ -40,6 +39,19 @@ const post = (p: string, body: unknown) => fetch(BASE + p, { method: "POST", hea
     const rw = await (await post("/api/rewrite", { script: WEAK_SAMPLE, lineIdx: idx, problem: zone.reason })).json();
     ok("rewrite one swipe zone", Array.isArray(rw.newLines) && rw.newLines.length > 0, `${(Date.now() - t) / 1000}s · ${rw.newLines?.[0]?.slice(0, 60) ?? rw.error}`);
   }
+  // Saved scripts: save → same-script flag → new version → list → delete (uses a throwaway owner id)
+  const owner = "smoketest-" + Date.now();
+  const sv = await (await post("/api/scripts", { owner, text: WEAK_SAMPLE, genre: "Family drama", score: 5, source: "new" })).json();
+  ok("save a new script", sv.saved === true && !!sv.scriptId, JSON.stringify(sv).slice(0, 80));
+  const dup = await (await post("/api/scripts", { owner, text: WEAK_SAMPLE.replace("Jaipur", "Udaipur"), genre: "Family drama", score: 6, source: "new" })).json();
+  ok("same script is flagged", dup.similar?.[0]?.level === "same", JSON.stringify(dup.similar?.[0] ?? {}).slice(0, 90));
+  const v2 = await (await post("/api/scripts", { owner, scriptId: sv.scriptId, text: WEAK_SAMPLE + "\n(She gasps.)", genre: "Family drama", score: 9, source: "edit" })).json();
+  ok("edit saves version 2", v2.version === 2);
+  const list = await (await fetch(`${BASE}/api/scripts?owner=${owner}`)).json();
+  ok("My scripts lists both", list.scripts?.length === 2);
+  for (const x of list.scripts ?? []) await fetch(`${BASE}/api/scripts/${x.id}?owner=${owner}`, { method: "DELETE" });
+  ok("cleanup", ((await (await fetch(`${BASE}/api/scripts?owner=${owner}`)).json()).scripts ?? [1]).length === 0);
+
   console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
   process.exit(fails ? 1 : 0);
 })();

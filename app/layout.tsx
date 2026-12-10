@@ -27,9 +27,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             ))}
           </nav>
         </header>
-        <div className="bg-yellow text-[#0a0a0d] text-xs font-bold text-center py-1.5 px-3 border-b-2 border-ink">
-          Scores are predictions, not real audience data for this script.
-        </div>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
         <footer className="text-center text-xs text-white/40 py-6">Mesa GTM Buildathon · Magicroll Quest 2</footer>
       </body>
