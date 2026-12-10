@@ -78,7 +78,7 @@ function Heatmap({ r, onPick, picked }: { r: Analysis; onPick: (w: ScoredWindow)
   return (
     <div ref={root} className="brut" style={{ ["--shadow" as string]: "var(--pink)" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
-        <h2 className="font-display text-2xl font-bold">Swipe heatmap</h2>
+        <h2 className="font-display text-2xl font-bold">Where viewers stay, and where they swipe</h2>
         <span className="text-xs text-white/50">click any bar to see why and how to fix it</span>
       </div>
       <div className="relative">
@@ -121,7 +121,7 @@ function Chart({ r, onPick }: { r: Analysis; onPick: (w: ScoredWindow) => void }
   return (
     <div className="brut" style={{ ["--shadow" as string]: "var(--yellow)" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-        <h2 className="font-display text-xl font-bold">Watch score, second by second</h2>
+        <h2 className="font-display text-xl font-bold">How interest rises and falls</h2>
         <div className="flex gap-3 text-xs text-white/60">
           <span className="flex items-center gap-1"><i className="inline-block w-3 h-3 bg-[#ff4d4d]/30" /> swipe zone</span>
         </div>
@@ -168,7 +168,7 @@ export default function Results({ r, prev, names, script, genre, onApply, busy }
       <div className="grid lg:grid-cols-[1.3fr_1fr] gap-6">
         <Chart r={r} onPick={pick} />
         <div className="brut space-y-3" style={{ ["--shadow" as string]: "var(--lime)" }}>
-          <h2 className="font-display text-xl font-bold">Where viewers swipe away</h2>
+          <h2 className="font-display text-xl font-bold">Moments to fix</h2>
           {r.dropoffs.length === 0 && <p className="text-sm text-white/60">No big swipe moments. Viewers should stay hooked.</p>}
           {r.dropoffs.map((d, i) => (
             <button key={i} type="button" onClick={() => pick(r.windows[d.windowIds[0]])}

@@ -13,8 +13,8 @@ export default function HowItWorks() {
   return (
     <div className="space-y-12">
       <div>
-        <h1 className="font-display text-5xl font-extrabold tracking-tight">How it works</h1>
-        <p className="text-white/65 mt-3 max-w-2xl text-lg">Four simple steps, and the same script always gets the same result.</p>
+        <h1 className="font-display text-5xl font-extrabold tracking-tight">How we predict the swipe</h1>
+        <p className="text-white/65 mt-3 max-w-2xl text-lg">Four steps, from your script to one clear score. The same script always gets the same result.</p>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">

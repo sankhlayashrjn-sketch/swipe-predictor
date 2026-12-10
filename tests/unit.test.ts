@@ -151,3 +151,47 @@ describe("file extraction", () => {
     assert.equal(r.kind, "PDF"); assert.match(r.text, /ANNA: Who are you\?/);
   });
 });
+
+describe("Hindi and Hinglish checks", () => {
+  const first = (t: string) => { const b = parseBeats(t); return evalRules(buildWindows(b)[0], b, true, false).hits.map((h) => h.name); };
+  it("Hindi small-talk opening is a slow start", () => {
+    const h = first("मीरा: नमस्ते रोहन, कैसे हो? रात को अच्छी नींद आई?");
+    assert.ok(h.includes("Slow start")); assert.ok(h.includes("Small talk")); assert.ok(!h.includes("A question hangs in the air"));
+  });
+  it("Hindi slap opening is dramatic, not slow", () => {
+    const h = first("(थप्पड़! पूरा दफ़्तर सन्न रह जाता है।)\nविक्रम: तुमने दो करोड़ चुराए?");
+    assert.ok(h.includes("Something dramatic happens")); assert.ok(!h.includes("Slow start"));
+  });
+  it("Hinglish small talk is caught", () => {
+    const h = first("MEERA: Good morning Rohan, kaise ho? Raat ko neend achhi aayi?");
+    assert.ok(h.includes("Slow start")); assert.ok(h.includes("Small talk"));
+  });
+});
+
+import { level, similarity, titleOf } from "../lib/similarity";
+import { findSimilar } from "../lib/scripts";
+describe("script similarity", () => {
+  const edited = WEAK_SAMPLE.replace("Good morning, Rohan.", "Morning, Rohan!").replace("Jaipur", "Udaipur");
+  const half = WEAK_SAMPLE.split("\n").slice(0, 10).join("\n") + "\nMEERA: Something else entirely now happens and the plot goes elsewhere fast.";
+  it("light edit = same, half reused = similar, different = none", () => {
+    assert.equal(level(similarity(WEAK_SAMPLE, edited)), "same");
+    assert.equal(level(similarity(WEAK_SAMPLE, half)), "similar");
+    assert.equal(level(similarity(WEAK_SAMPLE, STRONG_SAMPLE)), null);
+  });
+  it("works for Hindi text", () => {
+    const a = "मीरा: नमस्ते रोहन, कैसे हो? रात को अच्छी नींद आई? आज मौसम बहुत अच्छा है।";
+    assert.equal(level(similarity(a, a.replace("रोहन", "राहुल"))), "same");
+  });
+  it("findSimilar ranks matches and skips the current script", () => {
+    const others = [
+      { id: "a", title: "A", latest_version: 1, updated_at: "2026-12-10", text: STRONG_SAMPLE },
+      { id: "b", title: "B", latest_version: 2, updated_at: "2026-12-10", text: WEAK_SAMPLE },
+    ];
+    const r = findSimilar(edited, others);
+    assert.equal(r.length, 1); assert.equal(r[0].id, "b"); assert.equal(r[0].level, "same");
+    assert.equal(findSimilar(edited, others, "b").length, 0);
+  });
+  it("titles come from the first spoken line", () => {
+    assert.equal(titleOf("(Rain.)\nANNA: You lied to me."), "You lied to me.");
+  });
+});

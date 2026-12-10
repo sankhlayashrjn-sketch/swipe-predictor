@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
 import { z } from "zod";
-import { callJSON } from "./ai";
+import { callJSON, withTimeout } from "./ai";
 import { safe } from "./db";
 import { GENRES, VIDEOS, fmt, ytAt } from "./library";
 import { buildWindows, detectLanguage, formatQuality, parseBeats } from "./parser";
@@ -8,7 +8,7 @@ import { PATTERNS, patternById } from "./patterns";
 import { BLEND, evalRules } from "./rules";
 import type { Analysis, Beat, DropOff, RefLink, ScoredWindow, Win } from "./types";
 
-const VERSION = "v4";
+const VERSION = "v6";
 const mem = new Map<string, Analysis>();
 
 // Privacy: the DB never holds script text. Results (which quote the script in reasons) are
@@ -38,9 +38,9 @@ const ScoreSchema = z.object({
   })),
 });
 
-function scorePrompt(wins: Win[], genre: string, language: string) {
+function scorePrompt(wins: Win[], genre: string, language: string, total = wins.length) {
   const pats = PATTERNS.map((p) => `${p.id} (${p.effect}) ${p.name}: ${p.description}`).join("\n");
-  const ws = wins.map((w) => ({ id: w.id, time: `${w.start}-${w.end}s`, text: w.text || "(no lines)", features: w.features }));
+  const ws = wins.map((w) => ({ id: w.id, time: `${w.start}-${w.end}s`, ...(w.id === 0 ? { position: "OPENING (first 3 s)" } : {}), ...(w.id === total - 1 ? { position: "FINAL MOMENT (cliffhanger)" } : {}), text: w.text || "(no lines)", features: w.features }));
   return `You score a vertical micro-drama episode script, window by window, for how well each moment holds a viewer's attention (would they keep watching or swipe away).
 Genre: ${genre}. Language: ${language}.
 
@@ -49,7 +49,7 @@ Rubric anchors (use the full range, do NOT cluster everything at 60-80):
 - 20 = dead air: greetings, logistics, backstory explanation, nothing at stake. Many viewers swipe here.
 - 50 = something is happening but predictable or slow; mild interest.
 - 90 = shocking line, slap, reveal, betrayal, direct threat, cliffhanger interruption; almost nobody swipes.
-Window 0 is the first 3 seconds: score its hook strictly. The final window is the cliffhanger: reward open questions and interruptions, punish neat resolutions.
+The window marked OPENING is the first 3 seconds: score its hook strictly. The window marked FINAL MOMENT is the cliffhanger: reward open questions and interruptions, punish neat resolutions. You may be seeing only part of the episode.
 Use the features as hints: high secsSinceHook and isExposition=true usually mean lower overall.
 
 "reason": one short sentence that QUOTES exact words from that window's text in double quotes, explaining the score.
@@ -71,32 +71,63 @@ function groundReason(reason: string, text: string): string {
   return words ? `${reason} — "${words}"` : reason;
 }
 
-export async function scoreWindows(wins: Win[], genre: string, language: string, beats: Beat[] = []) {
-  let { data, provider } = await callJSON(scorePrompt(wins, genre, language), ScoreSchema);
+const BATCH = 30;          // windows per AI call
+const PARALLEL = 4;        // AI calls in flight at once
+const AI_BUDGET_MS = 85_000; // after this, remaining batches use script checks only — never fail
+
+type RawScore = z.infer<typeof ScoreSchema>["windows"][number];
+
+async function scoreBatch(batch: Win[], total: number, genre: string, language: string) {
+  const prompt = scorePrompt(batch, genre, language, total);
+  let { data, provider } = await callJSON(prompt, ScoreSchema);
   let byId = new Map(data.windows.map((w) => [w.id, w]));
-  if (wins.some((w) => !byId.has(w.id))) {
-    ({ data, provider } = await callJSON(scorePrompt(wins, genre, language) + "\nIMPORTANT: you skipped windows last time. Return ALL ids.", ScoreSchema));
-    byId = new Map(data.windows.map((w) => [w.id, w]));
+  if (batch.some((w) => !byId.has(w.id))) {
+    ({ data, provider } = await callJSON(prompt + "\nIMPORTANT: you skipped windows last time. Return ALL ids.", ScoreSchema));
+    for (const w of data.windows) if (!byId.has(w.id)) byId.set(w.id, w);
   }
-  // Still missing after a retry: fill from nearest scored neighbours (marked in the reason) instead of failing.
-  const missing = wins.filter((w) => !byId.has(w.id));
-  if (missing.length > wins.length / 3) throw new Error("AI skipped some windows");
-  for (const w of missing) {
-    const prev = [...wins].reverse().find((x) => x.id < w.id && byId.has(x.id));
-    const next = wins.find((x) => x.id > w.id && byId.has(x.id));
-    const src = byId.get((prev ?? next)!.id)!;
-    const other = next ? byId.get(next.id)! : src;
-    const avg = (k: "hook" | "conflict" | "curiosity" | "emotion" | "pace" | "clarity" | "overall") => Math.round((src[k] + other[k]) / 2);
-    byId.set(w.id, { id: w.id, hook: avg("hook"), conflict: avg("conflict"), curiosity: avg("curiosity"), emotion: avg("emotion"), pace: avg("pace"), clarity: avg("clarity"), overall: avg("overall"), reason: "Interpolated from neighbouring windows (the AI skipped this one)", patternIds: [] });
-  }
+  return { byId, provider };
+}
+
+/** Run tasks with a concurrency limit. */
+async function pool<T>(tasks: (() => Promise<T>)[], n: number): Promise<T[]> {
+  const out: T[] = new Array(tasks.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => { while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); } }));
+  return out;
+}
+
+export async function scoreWindows(wins: Win[], genre: string, language: string, beats: Beat[] = []) {
+  const started = Date.now();
+  const batches: Win[][] = [];
+  for (let i = 0; i < wins.length; i += BATCH) batches.push(wins.slice(i, i + BATCH));
+  const byId = new Map<number, RawScore>();
+  const providers = new Set<string>();
+  let fallback = 0;
+  await pool(batches.map((b) => async () => {
+    if (Date.now() - started > AI_BUDGET_MS) { fallback += b.length; return; }
+    try {
+      const r = await withTimeout(scoreBatch(b, wins.length, genre, language), 60_000);
+      r.byId.forEach((v, k) => byId.set(k, v)); providers.add(r.provider);
+    } catch (e) { console.error("[score batch]", (e as Error).message); fallback += b.length; }
+  }), PARALLEL);
+
   const valid = new Set(PATTERNS.map((p) => p.id));
   const scored: ScoredWindow[] = wins.map((w) => {
-    const s = byId.get(w.id)!;
-    const patternIds = s.patternIds.filter((id) => valid.has(id));
     const r = evalRules(w, beats, w.id === 0, w.id === wins.length - 1);
+    const s = byId.get(w.id);
+    if (!s) {
+      // AI unavailable for this window: score it with our script checks alone.
+      const top = r.hits.filter((h) => h.effect < 0)[0] ?? r.hits[0];
+      const quote = w.text.replace(/^\(|\)$/g, "").split(/\s+/).slice(0, 8).join(" ");
+      const reason = top ? `${top.name}: ${top.evidence}` : `Scored with script checks only — "${quote}"`;
+      return { ...w, score: { hook: r.score, conflict: r.score, curiosity: r.score, emotion: r.score, pace: r.score, clarity: r.score, overall: r.score, aiOverall: r.score, rulesScore: r.score, rules: r.hits, reason, patternIds: [], noEvidence: true } };
+    }
+    const patternIds = s.patternIds.filter((id) => valid.has(id));
     const overall = Math.round(BLEND.ai * s.overall + BLEND.rules * r.score);
     return { ...w, score: { ...s, overall, aiOverall: s.overall, rulesScore: r.score, rules: r.hits, reason: groundReason(s.reason, w.text), patternIds, noEvidence: patternIds.length === 0 } };
   });
+  const provider = providers.size
+    ? [...providers].join(" + ") + (fallback ? ` (+ script checks only for ${fallback} of ${wins.length} moments)` : "")
+    : "script checks only (AI was busy)";
   return { scored, provider };
 }
 
@@ -164,15 +195,28 @@ export function derive(windows: ScoredWindow[], genre: string) {
 }
 
 const NormSchema = z.object({ script: z.string().min(5) });
-async function normalise(script: string) {
+async function normaliseChunk(chunk: string) {
   const { data } = await callJSON(
     `Rewrite this messy episode script into a clean screenplay format WITHOUT changing any words of dialogue or adding content.
 Rules: one line per beat. Dialogue lines as "NAME: line". Actions/directions on their own line in parentheses, e.g. "(She slams the door.)". Keep the original order and language.
 Return JSON {"script": "..."} with newline-separated lines.
 
 SCRIPT:
-${script}`, NormSchema);
+${chunk}`, NormSchema);
   return data.script;
+}
+
+/** Normalise messy text in parallel ~2,500-character chunks; any chunk that fails becomes one action per sentence. */
+async function normalise(script: string) {
+  const parts = script.split(/(?<=[.!?\n])\s+/);
+  const chunks: string[] = []; let cur = "";
+  for (const p of parts) { if ((cur + " " + p).length > 2500 && cur) { chunks.push(cur); cur = p; } else cur = cur ? cur + " " + p : p; }
+  if (cur) chunks.push(cur);
+  const out = await pool(chunks.map((c) => async () => {
+    try { return await withTimeout(normaliseChunk(c), 35_000); }
+    catch { return c.split(/(?<=[.!?])\s+/).filter(Boolean).map((x) => `(${x.trim()})`).join("\n"); }
+  }), PARALLEL);
+  return out.join("\n");
 }
 
 const inflight = new Map<string, Promise<Analysis>>();
@@ -207,6 +251,8 @@ async function analyzeOnce(script: string, genre: string, opts: { skipCache?: bo
     hash, genre: g, language, windows: scored, beats, provider, normalized,
     createdAt: new Date().toISOString(), ...derive(scored, g),
   };
+  // Don't cache a partial result: next time the AI may be free to score every moment.
+  if (/script checks only/.test(provider)) return result;
   mem.set(hash, result);
   const stored = {
     retention: result.retentionScore, hook: result.hookScore, cliffhanger: result.cliffhangerScore, unlock: result.unlock,

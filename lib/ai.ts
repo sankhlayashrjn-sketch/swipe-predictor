@@ -46,7 +46,7 @@ const isRetryable = (e: unknown) => {
 
 /** One logical AI call: Gemini with backoff → Groq fallback; zod-validated, one retry on bad JSON. */
 export async function callJSON<T>(prompt: string, schema: z.ZodType<T>): Promise<{ data: T; provider: string }> {
-  const deadline = Date.now() + 110_000;
+  const deadline = Date.now() + 70_000;
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     // Gemini with exponential backoff on 429/5xx
