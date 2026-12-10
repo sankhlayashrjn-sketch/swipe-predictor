@@ -175,7 +175,18 @@ ${script}`, NormSchema);
   return data.script;
 }
 
-export async function analyze(script: string, genre: string, opts: { skipCache?: boolean } = {}): Promise<Analysis> {
+const inflight = new Map<string, Promise<Analysis>>();
+
+/** Identical requests that arrive together share one AI call. */
+export function analyze(script: string, genre: string, opts: { skipCache?: boolean } = {}): Promise<Analysis> {
+  const key = hashOf(script, GENRES.includes(genre) ? genre : "Other");
+  if (opts.skipCache) return analyzeOnce(script, genre, opts);
+  const p = inflight.get(key) ?? analyzeOnce(script, genre, opts).finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+
+async function analyzeOnce(script: string, genre: string, opts: { skipCache?: boolean } = {}): Promise<Analysis> {
   const g = GENRES.includes(genre) ? genre : "Other";
   const hash = hashOf(script, g);
   if (!opts.skipCache) {
