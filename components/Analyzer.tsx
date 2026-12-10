@@ -4,9 +4,10 @@ import gsap from "gsap";
 import { STRONG_SAMPLE, WEAK_SAMPLE } from "@/lib/samples";
 import type { Analysis } from "@/lib/types";
 import Results, { ScoreCards } from "./Results";
+import Upload from "./Upload";
 
 type Fix = { before: Analysis; after: Analysis; newScript: string; improved: boolean; changes: { start: number; end: number; oldText: string; newText: string; reason: string }[] };
-const LOADING = ["Splitting beats…", "Timing every line…", "Running 10 rules…", "Asking the AI judge…", "Finding the swipe zones…"];
+const LOADING = ["Reading your script…", "Timing every line…", "Checking the hook…", "Finding the swipe moments…", "Almost there…"];
 
 export default function Analyzer({ genres, patterns }: { genres: string[]; patterns: { id: string; name: string }[] }) {
   const [script, setScript] = useState("");
@@ -66,6 +67,7 @@ export default function Analyzer({ genres, patterns }: { genres: string[]; patte
             </select>
           </label>
         </div>
+        <Upload onText={(t) => { setScript(t); setRes(null); setFix(null); setPrev(null); }} />
         <textarea value={script} onChange={(e) => setScript(e.target.value)} rows={11} aria-label="Episode script"
           placeholder={"VIKRAM: You stole two crore from this company?\n(Meera freezes. Every head turns.)\nMEERA: Check the files!"}
           className="w-full rounded-xl bg-black/50 border-2 border-white/10 focus:border-lime p-4 font-mono text-sm leading-relaxed outline-none transition" />
@@ -74,7 +76,7 @@ export default function Analyzer({ genres, patterns }: { genres: string[]; patte
             {busy === "analyze" ? LOADING[msg] : "Predict the swipes →"}
           </button>
           {res && res.dropoffs.length > 0 && (
-            <button className="btn btn-pink" disabled={!!busy} onClick={doFix}>{busy === "fix" ? "Rewriting all weak zones (~1 min)…" : "Auto-fix every swipe zone"}</button>
+            <button className="btn btn-pink" disabled={!!busy} onClick={doFix}>{busy === "fix" ? "Fixing all swipe moments (~1 min)…" : "Fix all swipe moments"}</button>
           )}
           <span className="text-xs text-white/40">Never stored — only a hash + an encrypted result.</span>
         </div>
@@ -88,9 +90,9 @@ export default function Analyzer({ genres, patterns }: { genres: string[]; patte
 
       {fix && (
         <div className="brut space-y-4" style={{ ["--shadow" as string]: "var(--blue)" }}>
-          <h2 className="font-display text-2xl font-bold">Before vs after the auto-fix</h2>
+          <h2 className="font-display text-2xl font-bold">Before vs after</h2>
           <p className={`text-sm font-semibold ${fix.improved ? "text-lime" : "text-yellow"}`}>
-            {fix.improved ? `Retention ${fix.before.retentionScore} → ${fix.after.retentionScore} (+${fix.after.retentionScore - fix.before.retentionScore}).` : `Honest result: the rewrite did not improve Retention (${fix.before.retentionScore} → ${fix.after.retentionScore}).`}
+            {fix.improved ? `Watch score ${fix.before.retentionScore} → ${fix.after.retentionScore} (+${fix.after.retentionScore - fix.before.retentionScore}).` : `Honest result: the rewrite did not improve the Watch score (${fix.before.retentionScore} → ${fix.after.retentionScore}).`}
           </p>
           <div className="grid md:grid-cols-2 gap-4">
             <div><div className="sticker bg-white/80 mb-2">before</div><ScoreCards r={fix.before} /></div>

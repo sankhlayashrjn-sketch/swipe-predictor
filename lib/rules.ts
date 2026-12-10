@@ -12,6 +12,7 @@ export type Rule = {
 
 export const BLEND = { ai: 0.75, rules: 0.25, base: 60 };
 
+const SMALL_TALK = /\b(good morning|good evening|hello|hi there|how are you|thank you|thanks|nice weather|weather is|see you|sleep well|nice to meet)\b/i;
 const lines = (w: Win, beats: Beat[]) => w.beatIds.map((i) => beats[i]).filter(Boolean);
 const find = (w: Win, re: RegExp) => { const m = w.text.match(re); return m ? m[0] : null; };
 
@@ -19,7 +20,13 @@ export const RULES: Rule[] = [
   { id: "R1", name: "Weak cold open", kind: "penalty", effect: -25,
     why: "Micro-drama viewers decide in ~3 s. The first window has no conflict, shock or question.",
     tip: "Open mid-conflict: an accusation, a slap, a reveal or a direct question in the first line.",
-    check: (w, c) => c.isFirst && !/(slap|scream|shout|crash|blood|gun|stole|lie|liar|secret|divorce|pregnant|dead|\?|!)/i.test(w.text) ? `opens with "${w.text.slice(0, 50)}"` : null },
+    check: (w, c) => {
+      if (!c.isFirst) return null;
+      const strong = /(slap|scream|shout|crash|blood|gun|stole|steal|lie|liar|secret|divorce|pregnant|dead|kill|betray|cheat|!)/i.test(w.text);
+      const question = /\?/.test(w.text);
+      // a polite question ("Did you sleep well?") is not a hook
+      return !strong && (!question || SMALL_TALK.test(w.text)) ? `opens with "${w.text.slice(0, 50)}"` : null;
+    } },
   { id: "R2", name: "Exposition stall", kind: "penalty", effect: -20,
     why: "Long explanatory lines with no new conflict are where real heatmaps sag.",
     tip: "Cut the backstory, or reveal it through an argument or a discovered object.",
@@ -35,7 +42,7 @@ export const RULES: Rule[] = [
   { id: "R5", name: "Small talk", kind: "penalty", effect: -15,
     why: "Greetings and pleasantries carry no stakes.",
     tip: "Enter the scene late: skip hellos, start at the argument.",
-    check: (w) => { const m = find(w, /\b(good morning|hello|hi there|how are you|thank you|thanks|nice weather|weather is|see you|sleep well)\b/i); return m ? `"${m}"` : null; } },
+    check: (w) => { const m = find(w, SMALL_TALK); return m ? `"${m}"` : null; } },
   { id: "R6", name: "Soft ending", kind: "penalty", effect: -20,
     why: "The episode ends resolved, so there is no reason to unlock the next one.",
     tip: "End on an interrupted line, a new threat, or an unanswered question.",

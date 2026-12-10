@@ -8,7 +8,7 @@ import { PATTERNS, patternById } from "./patterns";
 import { BLEND, evalRules } from "./rules";
 import type { Analysis, Beat, DropOff, RefLink, ScoredWindow, Win } from "./types";
 
-const VERSION = "v3";
+const VERSION = "v4";
 const mem = new Map<string, Analysis>();
 
 // Privacy: the DB never holds script text. Results (which quote the script in reasons) are

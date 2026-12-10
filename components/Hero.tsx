@@ -36,10 +36,10 @@ export default function Hero() {
           <span className="block">{split("you film.")}</span>
         </h1>
         <p className="hero-sub mt-5 max-w-lg text-white/70 text-base">
-          Paste a micro-drama script. We map every ~5 seconds, flag where thumbs will swipe, explain why with a rules engine + AI, and rewrite the weak bits — before a single take.
+          Paste or upload your episode script. We show you, second by second, where viewers will swipe away — and rewrite those moments before you film.
         </p>
         <div className="hero-sub mt-5 flex flex-wrap gap-2 text-xs">
-          <span className="sticker bg-lime rotate-1">10 code rules</span>
+          <span className="sticker bg-lime rotate-1">one simple score</span>
           <span className="sticker bg-yellow -rotate-1">28 real heatmaps</span>
           <span className="sticker bg-blue text-white rotate-2">click a zone → fix it</span>
         </div>

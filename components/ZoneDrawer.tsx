@@ -17,7 +17,8 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
   const [err, setErr] = useState("");
   const lineIdx = [...new Set(w.beatIds.map((b) => r.beats[b]?.lineIndex).filter((x): x is number => x !== undefined))].sort((a, b) => a - b);
   const lines = script.split(/\r?\n/);
-  const isDrop = r.dropoffs.some((d) => d.windowIds.includes(w.id));
+  const drop = r.dropoffs.find((d) => d.windowIds.includes(w.id));
+  const isDrop = !!drop;
   const penalties = (w.score.rules ?? []).filter((x) => x.effect < 0);
   const boosts = (w.score.rules ?? []).filter((x) => x.effect > 0);
   const canRewrite = !r.normalized && lineIdx.length > 0 && lineIdx.every((i) => i < lines.length);
@@ -25,7 +26,6 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
   useGSAP(() => {
     gsap.fromTo(".zd-panel", { xPercent: 100 }, { xPercent: 0, duration: 0.5, ease: "expo.out" });
     gsap.fromTo(".zd-bg", { opacity: 0 }, { opacity: 1, duration: 0.3 });
-    gsap.fromTo(".zd-bar", { scaleX: 0 }, { scaleX: 1, transformOrigin: "left", stagger: 0.05, duration: 0.6, delay: 0.2, ease: "power3.out" });
     gsap.fromTo(".zd-item", { y: 16, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.06, delay: 0.25, duration: 0.4 });
   }, { scope: root });
 
@@ -59,7 +59,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
       <div className="zd-bg absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={close} />
       <aside className="zd-panel absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto border-l-2 border-ink bg-[#0f0f14] p-6 space-y-5">
         <div className="flex items-center gap-2">
-          <span className={`sticker ${isDrop ? "bg-pink" : "bg-lime"}`}>{isDrop ? "swipe zone" : "zone"}</span>
+          <span className={`sticker ${isDrop ? "bg-pink" : "bg-lime"}`}>{isDrop ? "swipe zone" : "moment"}</span>
           <span className="font-mono text-sm text-white/60">{w.start}–{w.end}s</span>
           <div className="ml-auto flex gap-1">
             <button className="btn btn-ghost !px-2 !py-1" onClick={() => onNav(-1)} aria-label="Previous window">←</button>
@@ -70,47 +70,46 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
 
         <div className="flex items-end gap-4">
           <div className="font-display text-7xl font-extrabold leading-none" style={{ color: heat(w.score.overall) }}>{w.score.overall}</div>
-          <div className="text-xs text-white/60 pb-2 space-y-0.5">
-            <div>AI judge <b className="text-blue">{w.score.aiOverall}</b> × 75%</div>
-            <div>Rules engine <b className="text-lime">{w.score.rulesScore}</b> × 25%</div>
+          <div className="pb-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-white/40">Watch score</div>
+            <div className="font-display text-xl font-bold">{w.score.overall < 35 ? "Most viewers swipe here" : w.score.overall < 50 ? "Many viewers swipe here" : w.score.overall < 70 ? "Some viewers drift off" : "Viewers stay hooked"}</div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-          {METRICS.map((k) => (
-            <div key={k} className="text-xs">
-              <div className="flex justify-between text-white/60"><span className="capitalize">{k}</span><span>{w.score[k]}</span></div>
-              <div className="h-2 rounded-full bg-white/10 overflow-hidden"><div className="zd-bar h-full rounded-full" style={{ width: `${w.score[k]}%`, background: heat(w.score[k]) }} /></div>
+        <div className="zd-item rounded-xl border-2 border-white/10 bg-black/40 p-4 space-y-3">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-white/40 mb-1">Why</div>
+            <p className="text-sm text-white/90">{w.score.reason}</p>
+            {penalties.length > 0 && <ul className="mt-2 space-y-1">{penalties.map((h) => <li key={h.id} className="text-sm text-white/75 flex gap-2"><span className="text-[#ff8080]">✕</span><span><b>{h.name}</b> <span className="text-white/45">— {h.evidence}</span></span></li>)}</ul>}
+            {boosts.length > 0 && <ul className="mt-1 space-y-1">{boosts.map((h) => <li key={h.id} className="text-sm text-white/75 flex gap-2"><span className="text-lime">✓</span><span><b>{h.name}</b> <span className="text-white/45">— {h.evidence}</span></span></li>)}</ul>}
+          </div>
+          {penalties.length > 0 && (
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-yellow mb-1">How to fix it</div>
+              <ul className="space-y-1">{[...new Set(penalties.map((h) => h.tip))].map((t) => <li key={t} className="text-sm text-white/85 flex gap-2"><span className="text-yellow">→</span>{t}</li>)}</ul>
             </div>
-          ))}
+          )}
         </div>
 
-        <div className="zd-item rounded-xl border-2 border-white/10 bg-black/40 p-3">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-white/40 mb-1">Why (AI judge)</div>
-          <p className="text-sm text-white/90">{w.score.reason}</p>
-          <p className="text-xs text-white/45 mt-1">{w.score.noEvidence ? "No library evidence" : "Patterns: " + w.score.patternIds.map((p) => names[p] ?? p).join(", ")}</p>
-        </div>
+        <details className="zd-item rounded-xl border-2 border-white/10 bg-black/30 p-3 text-xs text-white/60 [&_summary]:cursor-pointer">
+          <summary className="font-semibold text-white/70">How we calculated this score</summary>
+          <div className="mt-3 space-y-3">
+            <p>Watch score = 75% AI reading ({w.score.aiOverall}) + 25% script checks ({w.score.rulesScore}). Script checks start at 60 and add or subtract points for each check above.</p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+              {METRICS.map((k) => (
+                <div key={k}>
+                  <div className="flex justify-between"><span className="capitalize">{k}</span><span>{w.score[k]}</span></div>
+                  <div className="h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${w.score[k]}%`, background: heat(w.score[k]) }} /></div>
+                </div>
+              ))}
+            </div>
+            <p>Evidence: {drop?.evidence ?? (w.score.noEvidence ? "No library evidence." : "Patterns: " + w.score.patternIds.map((p) => names[p] ?? p).join(", "))}</p>
+            {drop && drop.refs.length > 0 && <p>Real dips in this genre (heatmap only, content not matched): {drop.refs.map((x) => <a key={x.videoId} href={x.url} target="_blank" rel="noreferrer" className="underline text-pink mr-2">{x.title.slice(0, 30)}… ({x.note})</a>)}</p>}
+          </div>
+        </details>
 
         <div className="zd-item space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-white/40">Rules engine · {w.score.rules?.length ?? 0} fired</div>
-          {(w.score.rules ?? []).length === 0 && <p className="text-xs text-white/50">No rule fired here — this score comes from the AI judge.</p>}
-          {penalties.map((h) => (
-            <div key={h.id} className="rounded-xl border-2 border-[#ff4d4d]/50 bg-[#ff4d4d]/10 p-3 text-sm">
-              <div className="flex items-center gap-2"><span className="font-mono text-xs">{h.id}</span><b>{h.name}</b><span className="ml-auto font-mono text-[#ff8080]">{h.effect}</span></div>
-              <div className="text-xs text-white/60 mt-0.5">found: {h.evidence}</div>
-              <div className="text-xs mt-1 text-yellow">fix: {h.tip}</div>
-            </div>
-          ))}
-          {boosts.map((h) => (
-            <div key={h.id} className="rounded-xl border-2 border-lime/40 bg-lime/10 p-3 text-sm">
-              <div className="flex items-center gap-2"><span className="font-mono text-xs">{h.id}</span><b>{h.name}</b><span className="ml-auto font-mono text-lime">+{h.effect}</span></div>
-              <div className="text-xs text-white/60 mt-0.5">found: {h.evidence}</div>
-            </div>
-          ))}
-        </div>
-
-        <div className="zd-item space-y-2">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-white/40">Script in this zone</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-white/40">Your lines here</div>
           <pre className="whitespace-pre-wrap rounded-xl bg-black/50 border-2 border-white/10 p-3 text-xs font-mono">{lineIdx.map((i) => lines[i]).join("\n")}</pre>
           {!rw && (
             <button className="btn btn-pink w-full justify-center" disabled={loading || busy || !canRewrite} onClick={rewrite}>
@@ -126,7 +125,7 @@ export default function ZoneDrawer({ r, w, names, script, onClose, onApply, onNa
                 <button className="btn btn-primary flex-1 justify-center" disabled={busy} onClick={apply}>Apply & re-score</button>
                 <button className="btn btn-ghost" disabled={loading} onClick={rewrite}>{loading ? "…" : "Another take"}</button>
               </div>
-              <p className="text-[11px] text-white/40">Applying splices only these lines into your script and re-runs the full analysis, so you see the real before → after.</p>
+              <p className="text-[11px] text-white/40">Only these lines change. We re-score the whole episode so you see the real before and after.</p>
             </div>
           )}
         </div>

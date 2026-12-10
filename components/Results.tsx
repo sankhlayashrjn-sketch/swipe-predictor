@@ -54,10 +54,10 @@ export function ScoreCards({ r, prev }: { r: Analysis; prev?: Analysis | null })
   const d = (k: "retentionScore" | "hookScore" | "cliffhangerScore") => (prev ? r[k] - prev[k] : undefined);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <Card label="Retention" value={r.retentionScore} tone={r.retentionScore} delta={d("retentionScore")} shadow="var(--pink)" sub={`avg − 5 × ${r.dropoffs.length} swipe zone(s)`} />
-      <Card label="Hook · 0–3 s" value={r.hookScore} tone={r.hookScore} delta={d("hookScore")} shadow="var(--lime)" sub="do they stop scrolling?" />
-      <Card label="Cliffhanger · last 5 s" value={r.cliffhangerScore} tone={r.cliffhangerScore} delta={d("cliffhangerScore")} shadow="var(--yellow)" sub="do they want episode +1?" />
-      <Card label="Unlock" value={r.unlock} tone={u} shadow="var(--blue)" sub="heuristic: cliffhanger + retention" />
+      <Card label="Watch score" value={r.retentionScore} tone={r.retentionScore} delta={d("retentionScore")} shadow="var(--pink)" sub="how much of the episode people will watch" />
+      <Card label="First 3 seconds" value={r.hookScore} tone={r.hookScore} delta={d("hookScore")} shadow="var(--lime)" sub="will they stop scrolling?" />
+      <Card label="Ending" value={r.cliffhangerScore} tone={r.cliffhangerScore} delta={d("cliffhangerScore")} shadow="var(--yellow)" sub="will they want the next episode?" />
+      <Card label="Pay for next episode?" value={r.unlock} tone={u} shadow="var(--blue)" sub="our best guess" />
     </div>
   );
 }
@@ -79,7 +79,7 @@ function Heatmap({ r, onPick, picked }: { r: Analysis; onPick: (w: ScoredWindow)
     <div ref={root} className="brut" style={{ ["--shadow" as string]: "var(--pink)" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
         <h2 className="font-display text-2xl font-bold">Swipe heatmap</h2>
-        <span className="text-xs text-white/50">tap any block to see why + fix it · {fmt(r.duration)} estimated</span>
+        <span className="text-xs text-white/50">click any bar to see why and how to fix it</span>
       </div>
       <div className="relative">
         <div className="flex h-32 items-end gap-[3px]" onMouseLeave={() => setHover(null)}>
@@ -101,16 +101,16 @@ function Heatmap({ r, onPick, picked }: { r: Analysis; onPick: (w: ScoredWindow)
         </div>
         <div className="hm-playhead pointer-events-none absolute top-0 bottom-0 w-[3px] bg-white shadow-[0_0_14px_white]" style={{ left: 0, opacity: 0 }} />
       </div>
-      <div className="flex justify-between text-[11px] text-white/40 mt-2 font-mono"><span>0:00</span><span>red = likely swipe · green = locked in · bar height = score</span><span>{fmt(r.duration)}</span></div>
+      <div className="flex justify-between text-[11px] text-white/40 mt-2 font-mono"><span>0:00</span><span>red = viewers swipe · green = viewers stay</span><span>{fmt(r.duration)}</span></div>
       <div className="mt-4 min-h-16 rounded-xl bg-black/40 border-2 border-white/10 p-3 text-sm">
         {show ? (
           <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
             <span className="font-mono text-white/60">{show.start}–{show.end}s</span>
             <span className="font-display font-extrabold text-lg" style={{ color: heat(show.score.overall) }}>{show.score.overall}</span>
             <span className="text-white/80 flex-1 min-w-60">{show.score.reason}</span>
-            {show.score.rules?.length > 0 && <span className="text-xs text-white/50">{show.score.rules.length} rule(s) fired · click for fixes</span>}
+            <span className="text-xs font-bold text-lime">click for the fix →</span>
           </div>
-        ) : <span className="text-white/40 text-xs">Hover to peek · click to open the fix panel.</span>}
+        ) : <span className="text-white/40 text-xs">Hover a bar to peek. Click it to fix it.</span>}
       </div>
     </div>
   );
@@ -121,11 +121,8 @@ function Chart({ r, onPick }: { r: Analysis; onPick: (w: ScoredWindow) => void }
   return (
     <div className="brut" style={{ ["--shadow" as string]: "var(--yellow)" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-        <h2 className="font-display text-xl font-bold">Attention over time</h2>
+        <h2 className="font-display text-xl font-bold">Watch score, second by second</h2>
         <div className="flex gap-3 text-xs text-white/60">
-          <span className="flex items-center gap-1"><i className="inline-block w-4 h-[3px] bg-pink" /> final score</span>
-          <span className="flex items-center gap-1"><i className="inline-block w-4 h-[2px] bg-blue" /> AI judge</span>
-          <span className="flex items-center gap-1"><i className="inline-block w-4 h-[2px] bg-lime" /> rules engine</span>
           <span className="flex items-center gap-1"><i className="inline-block w-3 h-3 bg-[#ff4d4d]/30" /> swipe zone</span>
         </div>
       </div>
@@ -139,9 +136,7 @@ function Chart({ r, onPick }: { r: Analysis; onPick: (w: ScoredWindow) => void }
             {r.dropoffs.map((d, i) => <ReferenceArea key={i} x1={d.start} x2={d.end} fill="#ff4d4d" fillOpacity={0.18} />)}
             <Tooltip cursor={{ stroke: "rgba(255,255,255,0.3)" }} contentStyle={{ background: "#121218", border: "2px solid #f6f3ea", borderRadius: 12, fontSize: 12 }}
               labelFormatter={(_, p) => (p?.[0]?.payload?.range as string) ?? ""} />
-            <Line dataKey="ai" name="AI judge" stroke="var(--blue)" strokeWidth={1.5} dot={false} strokeDasharray="4 3" isAnimationActive={false} />
-            <Line dataKey="rules" name="Rules engine" stroke="var(--lime)" strokeWidth={1.5} dot={false} strokeDasharray="2 3" isAnimationActive={false} />
-            <Line dataKey="overall" name="Final" stroke="var(--pink)" strokeWidth={3} dot={{ r: 3, fill: "var(--pink)" }} activeDot={{ r: 6, cursor: "pointer" }} animationDuration={1200} />
+            <Line dataKey="overall" name="Watch score" stroke="var(--pink)" strokeWidth={3} dot={{ r: 3, fill: "var(--pink)" }} activeDot={{ r: 6, cursor: "pointer" }} animationDuration={1200} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -165,7 +160,7 @@ export default function Results({ r, prev, names, script, genre, onApply, busy }
     <div ref={root} className="space-y-6">
       {prev && prev.retentionScore !== r.retentionScore && (
         <div className={`sticker ${r.retentionScore > prev.retentionScore ? "bg-lime" : "bg-yellow"} !text-sm`}>
-          Retention {prev.retentionScore} → {r.retentionScore} after your edit
+          Watch score {prev.retentionScore} → {r.retentionScore} after your edit
         </div>
       )}
       <ScoreCards r={r} prev={prev} />
@@ -173,30 +168,23 @@ export default function Results({ r, prev, names, script, genre, onApply, busy }
       <div className="grid lg:grid-cols-[1.3fr_1fr] gap-6">
         <Chart r={r} onPick={pick} />
         <div className="brut space-y-3" style={{ ["--shadow" as string]: "var(--lime)" }}>
-          <h2 className="font-display text-xl font-bold">Swipe zones</h2>
-          {r.dropoffs.length === 0 && <p className="text-sm text-white/60">No window fell below 50 or crashed 20+ points. Locked in.</p>}
+          <h2 className="font-display text-xl font-bold">Where viewers swipe away</h2>
+          {r.dropoffs.length === 0 && <p className="text-sm text-white/60">No big swipe moments. Viewers should stay hooked.</p>}
           {r.dropoffs.map((d, i) => (
             <button key={i} type="button" onClick={() => pick(r.windows[d.windowIds[0]])}
               className="drop-item block w-full text-left rounded-xl border-2 border-white/10 hover:border-pink bg-black/30 p-3 cursor-pointer transition space-y-1">
               <div className="flex items-center gap-2">
                 <span className="sticker bg-pink !text-[10px]">~{d.start}–{d.end}s</span>
-                <span className="text-xs text-white/50">low {d.minOverall}</span>
+                <span className="text-xs text-white/50">score {d.minOverall}</span>
                 <span className="ml-auto text-xs font-bold text-lime">fix →</span>
               </div>
               <div className="text-sm text-white/85">{d.reason}</div>
-              <div className="text-xs text-white/50">{d.evidence}</div>
-              {d.refs.length > 0 && (
-                <div className="text-[11px] text-white/40">Real dips in this genre (heatmap only, content not matched):{" "}
-                  {d.refs.map((x) => <a key={x.videoId} href={x.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="underline text-pink/90 mr-2">{x.title.slice(0, 32)}… ({x.note})</a>)}
-                </div>
-              )}
             </button>
           ))}
         </div>
       </div>
       <p className="text-[11px] text-white/40">
-        {r.language} · {r.genre} · AI {r.provider} + rules engine (75/25 blend){r.cached ? " · cached" : ""}{r.normalized ? " · format normalised by AI" : ""}.
-        Timings are estimates (≈2.5 words/s{r.language !== "English" ? "; may differ for Hindi/Hinglish" : ""}), ~5-second windows, not exact seconds.
+        Times are estimates in ~5-second chunks{r.language !== "English" ? ` (${r.language}: speaking speed may differ)` : ""}. {r.cached ? "Same script as before, so same result." : ""}
       </p>
       {picked !== null && r.windows[picked] && (
         <ZoneDrawer key={`${r.hash}-${picked}`} r={r} w={r.windows[picked]} names={names} script={script} genre={genre}
