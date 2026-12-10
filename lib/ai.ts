@@ -13,7 +13,7 @@ function extractJson(text: string): unknown {
 
 async function gemini(prompt: string): Promise<string> {
   const key = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL;
-  if (!key || !model) throw Object.assign(new Error("Gemini not configured"), { status: 503 });
+  if (!key || !model) throw new Error("Gemini not configured");
   const ai = new GoogleGenAI({ apiKey: key });
   const res = await ai.models.generateContent({
     model, contents: prompt,

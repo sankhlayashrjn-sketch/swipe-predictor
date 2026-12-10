@@ -77,7 +77,17 @@ export async function scoreWindows(wins: Win[], genre: string, language: string)
     ({ data, provider } = await callJSON(scorePrompt(wins, genre, language) + "\nIMPORTANT: you skipped windows last time. Return ALL ids.", ScoreSchema));
     byId = new Map(data.windows.map((w) => [w.id, w]));
   }
-  if (wins.some((w) => !byId.has(w.id))) throw new Error("AI skipped some windows");
+  // Still missing after a retry: fill from nearest scored neighbours (marked in the reason) instead of failing.
+  const missing = wins.filter((w) => !byId.has(w.id));
+  if (missing.length > wins.length / 3) throw new Error("AI skipped some windows");
+  for (const w of missing) {
+    const prev = [...wins].reverse().find((x) => x.id < w.id && byId.has(x.id));
+    const next = wins.find((x) => x.id > w.id && byId.has(x.id));
+    const src = byId.get((prev ?? next)!.id)!;
+    const other = next ? byId.get(next.id)! : src;
+    const avg = (k: "hook" | "conflict" | "curiosity" | "emotion" | "pace" | "clarity" | "overall") => Math.round((src[k] + other[k]) / 2);
+    byId.set(w.id, { id: w.id, hook: avg("hook"), conflict: avg("conflict"), curiosity: avg("curiosity"), emotion: avg("emotion"), pace: avg("pace"), clarity: avg("clarity"), overall: avg("overall"), reason: "Interpolated from neighbouring windows (the AI skipped this one)", patternIds: [] });
+  }
   const valid = new Set(PATTERNS.map((p) => p.id));
   const scored: ScoredWindow[] = wins.map((w) => {
     const s = byId.get(w.id)!;
